@@ -1744,7 +1744,8 @@ class _IranaHomeState extends State<IranaHome> {
               pendingStory: pendingForwardStory,
               onSendPost: sendForwardTo,
             ),
-            ),
+          ],
+        ),
           ],
         ),
         bottomNavigationBar: BottomNavigationBar(
