@@ -338,7 +338,7 @@ class IranaApp extends StatelessWidget {
                   children: [
                     if (themeName == 'شب پرستاره')
                       Image.asset(
-                        'file_00000000a8f8820aa9ce0b7167f10420.png',
+                        'file_000000003598820aa821f4949076664b.png',
                         fit: BoxFit.cover,
                         errorBuilder: (_, __, ___) => CustomPaint(
                           painter: IranaThemeBackgroundPainter(themeName),
@@ -1699,8 +1699,8 @@ class _IranaHomeState extends State<IranaHome> {
             if (iranaThemeName.value == 'شب پرستاره')
               Image.asset(
                 selectedIndex == 0
-                    ? 'file_000000003598820aa821f4949076664b.png'
-                    : 'file_00000000a8f8820aa9ce0b7167f10420.png',
+                    ? 'file_00000000a8f8820aa9ce0b7167f10420.png'
+                    : 'file_000000003598820aa821f4949076664b.png',
                 fit: BoxFit.cover,
                 errorBuilder: (_, __, ___) => const SizedBox.expand(),
               ),
