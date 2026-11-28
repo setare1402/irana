@@ -4256,7 +4256,7 @@ class IranaSettingsPage extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(18, 22, 18, 10),
       child: Text(
         title,
-        style: const TextStyle(
+        style: TextStyle(
           color: iranaThemeName.value == 'شب پرستاره'
               ? Colors.white70 : Colors.grey,
           fontSize: 14,
@@ -4789,8 +4789,8 @@ class _IranaSettingDetailPageState extends State<IranaSettingDetailPage> {
                 value: mainSwitch,
                 onChanged: (value) => setState(() => mainSwitch = value),
               ),
-              const Padding(
-                padding: EdgeInsets.all(16),
+              Padding(
+                padding: const EdgeInsets.all(16),
                 child: Text(
                   'با فعال‌کردن این گزینه، در نسخه فعلی فقط وضعیت نمایشی حریم خصوصی تغییر می‌کند. اتصال و اعمال این تنظیم برای کاربران دیگر به زیرساخت حساب کاربری و سرور نیاز دارد.',
                   style: TextStyle(
