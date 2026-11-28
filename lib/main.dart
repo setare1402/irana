@@ -336,9 +336,18 @@ class IranaApp extends StatelessWidget {
                 return Stack(
                   fit: StackFit.expand,
                   children: [
-                    CustomPaint(
-                      painter: IranaThemeBackgroundPainter(themeName),
-                    ),
+                    if (themeName == 'شب پرستاره')
+                      Image.asset(
+                        'file_00000000f198821093657445333f63f0.png',
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => CustomPaint(
+                          painter: IranaThemeBackgroundPainter(themeName),
+                        ),
+                      )
+                    else
+                      CustomPaint(
+                        painter: IranaThemeBackgroundPainter(themeName),
+                      ),
                     child ?? const SizedBox.shrink(),
                   ],
                 );
@@ -1635,6 +1644,7 @@ class _IranaHomeState extends State<IranaHome> {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         appBar: selectedIndex == 4
             ? null
             : AppBar(
@@ -1683,8 +1693,19 @@ class _IranaHomeState extends State<IranaHome> {
                   const SizedBox(width: 5),
                 ],
               ),
-        body: IndexedStack(
-          index: selectedIndex,
+        body: Stack(
+          fit: StackFit.expand,
+          children: [
+            if (iranaThemeName.value == 'شب پرستاره')
+              Image.asset(
+                selectedIndex == 0
+                    ? 'file_00000000a1f0820a883ae0af8d945150.png'
+                    : 'file_00000000f198821093657445333f63f0.png',
+                fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) => const SizedBox.expand(),
+              ),
+            IndexedStack(
+              index: selectedIndex,
           children: [
             FeedPage(
               stories: stories,
@@ -1722,6 +1743,7 @@ class _IranaHomeState extends State<IranaHome> {
               pendingPost: pendingForwardPost,
               pendingStory: pendingForwardStory,
               onSendPost: sendForwardTo,
+            ),
             ),
           ],
         ),
