@@ -338,7 +338,7 @@ class IranaApp extends StatelessWidget {
                   children: [
                     if (themeName == 'شب پرستاره')
                       Image.asset(
-                        'file_00000000f198821093657445333f63f0.png',
+                        'file_00000000a8f8820aa9ce0b7167f10420.png',
                         fit: BoxFit.cover,
                         errorBuilder: (_, __, ___) => CustomPaint(
                           painter: IranaThemeBackgroundPainter(themeName),
@@ -1079,7 +1079,7 @@ class _IranaHomeState extends State<IranaHome> {
     await showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.white,
+      backgroundColor: iranaThemeName.value == 'شب پرستاره' ? Colors.transparent : Colors.white,
       builder: (sheetContext) => Directionality(
         textDirection: TextDirection.rtl,
         child: StatefulBuilder(
@@ -1263,7 +1263,7 @@ class _IranaHomeState extends State<IranaHome> {
 
     final action = await showModalBottomSheet<String>(
       context: context,
-      backgroundColor: Colors.white,
+      backgroundColor: iranaThemeName.value == 'شب پرستاره' ? Colors.transparent : Colors.white,
       builder: (sheetContext) => Directionality(
         textDirection: TextDirection.rtl,
         child: SafeArea(
@@ -1477,7 +1477,7 @@ class _IranaHomeState extends State<IranaHome> {
     await showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.white,
+      backgroundColor: iranaThemeName.value == 'شب پرستاره' ? Colors.transparent : Colors.white,
       builder: (sheetContext) {
         return Directionality(
           textDirection: TextDirection.rtl,
@@ -1648,7 +1648,7 @@ class _IranaHomeState extends State<IranaHome> {
         appBar: selectedIndex == 4
             ? null
             : AppBar(
-                backgroundColor: Theme.of(context).colorScheme.surface,
+                backgroundColor: iranaThemeName.value == 'شب پرستاره' ? Colors.transparent : Theme.of(context).colorScheme.surface,
                 foregroundColor: Theme.of(context).colorScheme.onSurface,
                 elevation: 0,
                 title: Text(
@@ -1699,8 +1699,8 @@ class _IranaHomeState extends State<IranaHome> {
             if (iranaThemeName.value == 'شب پرستاره')
               Image.asset(
                 selectedIndex == 0
-                    ? 'file_00000000a1f0820a883ae0af8d945150.png'
-                    : 'file_00000000f198821093657445333f63f0.png',
+                    ? 'file_000000003598820aa821f4949076664b.png'
+                    : 'file_00000000a8f8820aa9ce0b7167f10420.png',
                 fit: BoxFit.cover,
                 errorBuilder: (_, __, ___) => const SizedBox.expand(),
               ),
@@ -1749,7 +1749,7 @@ class _IranaHomeState extends State<IranaHome> {
           ],
         ),
         bottomNavigationBar: BottomNavigationBar(
-          backgroundColor: Theme.of(context).colorScheme.surface,
+          backgroundColor: iranaThemeName.value == 'شب پرستاره' ? Colors.transparent : Theme.of(context).colorScheme.surface,
           type: BottomNavigationBarType.fixed,
           currentIndex: selectedIndex,
           selectedItemColor: Theme.of(context).colorScheme.primary,
@@ -1854,9 +1854,9 @@ class _DirectMessagesPageState extends State<DirectMessagesPage> {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        backgroundColor: iranaBg,
+        backgroundColor: iranaThemeName.value == 'شب پرستاره' ? Colors.transparent : iranaBg,
         appBar: AppBar(
-          backgroundColor: Colors.white,
+          backgroundColor: iranaThemeName.value == 'شب پرستاره' ? Colors.transparent : Colors.white,
           elevation: 0,
           title: const Text(
             'دایرکت‌ها',
@@ -2284,7 +2284,7 @@ class StoryItem extends StatelessWidget {
             ),
             child: CircleAvatar(
               radius: 29,
-              backgroundColor: Colors.white,
+              backgroundColor: iranaThemeName.value == 'شب پرستاره' ? Colors.transparent : Colors.white,
               backgroundImage:
                   hasFile && !isVideo ? FileImage(File(filePath!)) : null,
               child: own
@@ -4283,9 +4283,9 @@ class IranaSettingsPage extends StatelessWidget {
     return Directionality(
       textDirection: iranaTextDirection,
       child: Scaffold(
-        backgroundColor: Colors.white,
+        backgroundColor: iranaThemeName.value == 'شب پرستاره' ? Colors.transparent : Colors.white,
         appBar: AppBar(
-          backgroundColor: Colors.white,
+          backgroundColor: iranaThemeName.value == 'شب پرستاره' ? Colors.transparent : Colors.white,
           elevation: 0,
           foregroundColor: Colors.black,
           title: const Text(
@@ -4717,9 +4717,9 @@ class _IranaSettingDetailPageState extends State<IranaSettingDetailPage> {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        backgroundColor: Colors.white,
+        backgroundColor: iranaThemeName.value == 'شب پرستاره' ? Colors.transparent : Colors.white,
         appBar: AppBar(
-          backgroundColor: Colors.white,
+          backgroundColor: iranaThemeName.value == 'شب پرستاره' ? Colors.transparent : Colors.white,
           elevation: 0,
           foregroundColor: Colors.black,
           title: Text(
@@ -5668,9 +5668,9 @@ class _StorySettingsPageState extends State<StorySettingsPage> {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        backgroundColor: Colors.white,
+        backgroundColor: iranaThemeName.value == 'شب پرستاره' ? Colors.transparent : Colors.white,
         appBar: AppBar(
-          backgroundColor: Colors.white,
+          backgroundColor: iranaThemeName.value == 'شب پرستاره' ? Colors.transparent : Colors.white,
           foregroundColor: Colors.black,
           elevation: 0,
           title: const Text(
