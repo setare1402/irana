@@ -4257,7 +4257,8 @@ class IranaSettingsPage extends StatelessWidget {
       child: Text(
         title,
         style: const TextStyle(
-          color: Colors.grey,
+          color: iranaThemeName.value == 'شب پرستاره'
+              ? Colors.white70 : Colors.grey,
           fontSize: 14,
           fontWeight: FontWeight.bold,
         ),
@@ -4268,12 +4269,26 @@ class IranaSettingsPage extends StatelessWidget {
   Widget menuTile(BuildContext context, IranaMenuItem item) {
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 3),
-      leading: Icon(item.icon, color: Colors.black87, size: 26),
+      leading: Icon(
+      item.icon,
+      color: iranaThemeName.value == 'شب پرستاره'
+          ? Colors.white : Colors.black87,
+      size: 26,
+    ),
       title: Text(
         item.title,
-        style: const TextStyle(fontSize: 15, color: Colors.black87),
+        style: TextStyle(
+          fontSize: 15,
+          color: iranaThemeName.value == 'شب پرستاره'
+              ? Colors.white : Colors.black87,
+          fontWeight: FontWeight.w600,
+        ),
       ),
-      trailing: const Icon(Icons.chevron_left, color: Colors.grey),
+      trailing: Icon(
+        Icons.chevron_left,
+        color: iranaThemeName.value == 'شب پرستاره'
+            ? Colors.white70 : Colors.grey,
+      ),
       onTap: () => openItem(context, item),
     );
   }
@@ -4287,7 +4302,8 @@ class IranaSettingsPage extends StatelessWidget {
         appBar: AppBar(
           backgroundColor: iranaThemeName.value == 'شب پرستاره' ? Colors.transparent : Colors.white,
           elevation: 0,
-          foregroundColor: Colors.black,
+          foregroundColor: iranaThemeName.value == 'شب پرستاره'
+              ? Colors.white : Colors.black,
           title: const Text(
             'تنظیمات و فعالیت',
             style: TextStyle(fontWeight: FontWeight.bold, fontSize: 20),
@@ -4721,7 +4737,8 @@ class _IranaSettingDetailPageState extends State<IranaSettingDetailPage> {
         appBar: AppBar(
           backgroundColor: iranaThemeName.value == 'شب پرستاره' ? Colors.transparent : Colors.white,
           elevation: 0,
-          foregroundColor: Colors.black,
+          foregroundColor: iranaThemeName.value == 'شب پرستاره'
+              ? Colors.white : Colors.black,
           title: Text(
             title,
             style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
@@ -4756,7 +4773,11 @@ class _IranaSettingDetailPageState extends State<IranaSettingDetailPage> {
                   Text(
                     widget.item.description,
                     textAlign: TextAlign.center,
-                    style: const TextStyle(color: Colors.grey, height: 1.8),
+                    style: TextStyle(
+                      color: iranaThemeName.value == 'شب پرستاره'
+                          ? Colors.white70 : Colors.grey,
+                      height: 1.8,
+                    ),
                   ),
                 ],
               ),
@@ -4772,7 +4793,11 @@ class _IranaSettingDetailPageState extends State<IranaSettingDetailPage> {
                 padding: EdgeInsets.all(16),
                 child: Text(
                   'با فعال‌کردن این گزینه، در نسخه فعلی فقط وضعیت نمایشی حریم خصوصی تغییر می‌کند. اتصال و اعمال این تنظیم برای کاربران دیگر به زیرساخت حساب کاربری و سرور نیاز دارد.',
-                  style: TextStyle(color: Colors.grey, height: 1.7),
+                  style: TextStyle(
+                    color: iranaThemeName.value == 'شب پرستاره'
+                        ? Colors.white70 : Colors.grey,
+                    height: 1.7,
+                  ),
                 ),
               ),
             ] else if (title == 'اعلان‌ها') ...[
