@@ -1672,10 +1672,10 @@ class _IranaHomeState extends State<IranaHome> {
                     },
                     icon: const Icon(
                       Icons.shopping_bag_outlined,
-                      color: iranaPurple,
+                      color: Colors.transparent,
                     ),
                     label: const Text(
-                      '👉👉 چیزی لازم نداری؟ (آنلاین‌شاپ)',
+                      'چیزی لازم نداری👈👈 (آنلاین شاپ )',
                       style: TextStyle(
                         color: iranaPurple,
                         fontWeight: FontWeight.w700,
