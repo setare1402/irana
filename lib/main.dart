@@ -1662,6 +1662,21 @@ class _IranaHomeState extends State<IranaHome> {
                 ),
                 actions: [
                   IconButton(
+                    tooltip: 'آنلاین شاپ',
+                    onPressed: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const OnlineShopPage(),
+                        ),
+                      );
+                    },
+                    icon: const Icon(
+                      Icons.shopping_bag_outlined,
+                      color: iranaPurple,
+                    ),
+                  ),
+                  IconButton(
                     tooltip: 'امکانات IRANA',
                     onPressed: () {
                       Navigator.push(
@@ -5780,6 +5795,304 @@ class _StorySettingsPageState extends State<StorySettingsPage> {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+// ---------------- IRANA ONLINE SHOP ----------------
+
+class OnlineShopPage extends StatelessWidget {
+  const OnlineShopPage({super.key});
+
+  static const List<_OnlineShopCategory> categories = [
+    _OnlineShopCategory(
+      title: 'مواد غذایی',
+      subtitle: 'خرید روزانه و محصولات خوراکی',
+      icon: Icons.local_grocery_store_rounded,
+      color: Color(0xFF3D9B70),
+    ),
+    _OnlineShopCategory(
+      title: 'پوشاک',
+      subtitle: 'لباس، کیف و کفش',
+      icon: Icons.checkroom_rounded,
+      color: Color(0xFFD65B91),
+    ),
+    _OnlineShopCategory(
+      title: 'ابزار',
+      subtitle: 'ابزار و تجهیزات',
+      icon: Icons.handyman_rounded,
+      color: Color(0xFFE09A35),
+    ),
+    _OnlineShopCategory(
+      title: 'خدمات',
+      subtitle: 'خدمات و سرویس‌های مختلف',
+      icon: Icons.home_repair_service_rounded,
+      color: Color(0xFF5688C8),
+    ),
+    _OnlineShopCategory(
+      title: 'ایساکو',
+      subtitle: 'قطعات و لوازم یدکی خودرو',
+      icon: Icons.directions_car_filled_rounded,
+      color: Color(0xFF7861B5),
+    ),
+  ];
+
+  void openCategory(BuildContext context, _OnlineShopCategory category) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => _OnlineShopCategoryPage(category: category),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final primary = Theme.of(context).colorScheme.primary;
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text(
+            'آنلاین شاپ',
+            style: TextStyle(fontWeight: FontWeight.bold),
+          ),
+          centerTitle: false,
+        ),
+        body: SafeArea(
+          child: CustomScrollView(
+            slivers: [
+              SliverToBoxAdapter(
+                child: Container(
+                  margin: const EdgeInsets.fromLTRB(16, 12, 16, 20),
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [primary, primary.withOpacity(0.72)],
+                      begin: Alignment.topRight,
+                      end: Alignment.bottomLeft,
+                    ),
+                    borderRadius: BorderRadius.circular(24),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: const [
+                            Text(
+                              'بازار ایرانا',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 21,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            SizedBox(height: 8),
+                            Text(
+                              'دسته موردنظرت را انتخاب کن',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 13,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const Icon(
+                        Icons.shopping_bag_rounded,
+                        color: Colors.white,
+                        size: 54,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              SliverPadding(
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                sliver: SliverGrid(
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 2,
+                    mainAxisSpacing: 12,
+                    crossAxisSpacing: 12,
+                    childAspectRatio: 1.16,
+                  ),
+                  delegate: SliverChildBuilderDelegate(
+                    (context, index) {
+                      final category = categories[index];
+                      return _OnlineShopCategoryCard(
+                        category: category,
+                        onTap: () => openCategory(context, category),
+                      );
+                    },
+                    childCount: categories.length,
+                  ),
+                ),
+              ),
+              const SliverToBoxAdapter(
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(18, 18, 18, 24),
+                  child: Text(
+                    'فروشگاه‌ها و زیرمجموعه‌های هر بخش به‌مرور اضافه می‌شوند.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: Colors.grey, fontSize: 12),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _OnlineShopCategory {
+  final String title;
+  final String subtitle;
+  final IconData icon;
+  final Color color;
+
+  const _OnlineShopCategory({
+    required this.title,
+    required this.subtitle,
+    required this.icon,
+    required this.color,
+  });
+}
+
+class _OnlineShopCategoryCard extends StatelessWidget {
+  final _OnlineShopCategory category;
+  final VoidCallback onTap;
+
+  const _OnlineShopCategoryCard({
+    required this.category,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Theme.of(context).colorScheme.surface,
+      borderRadius: BorderRadius.circular(20),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(20),
+        child: Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: category.color.withOpacity(0.22)),
+            boxShadow: [
+              BoxShadow(
+                color: category.color.withOpacity(0.07),
+                blurRadius: 12,
+                offset: const Offset(0, 5),
+              ),
+            ],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: category.color.withOpacity(0.13),
+                  borderRadius: BorderRadius.circular(15),
+                ),
+                child: Icon(category.icon, color: category.color, size: 27),
+              ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    category.title,
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    category.subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Icon(
+                  Icons.arrow_back_rounded,
+                  color: category.color,
+                  size: 19,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _OnlineShopCategoryPage extends StatelessWidget {
+  final _OnlineShopCategory category;
+
+  const _OnlineShopCategoryPage({required this.category});
+
+  @override
+  Widget build(BuildContext context) {
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(category.title),
+        ),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(28),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 86,
+                  height: 86,
+                  decoration: BoxDecoration(
+                    color: category.color.withOpacity(0.13),
+                    borderRadius: BorderRadius.circular(26),
+                  ),
+                  child: Icon(
+                    category.icon,
+                    color: category.color,
+                    size: 46,
+                  ),
+                ),
+                const SizedBox(height: 20),
+                Text(
+                  category.title,
+                  style: const TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                const Text(
+                  'این بخش ایجاد شده است. زیرمجموعه‌ها و فروشگاه‌های آن را در مرحله بعد طبق فهرست خودت اضافه می‌کنیم.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(height: 1.8, color: Colors.grey),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );
