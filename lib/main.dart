@@ -1675,7 +1675,7 @@ class _IranaHomeState extends State<IranaHome> {
                       color: iranaPurple,
                     ),
                     label: const Text(
-                      'چیزی لازم نداری 👈👈',
+                      '👉👉 چیزی لازم نداری',
                       style: TextStyle(
                         color: iranaPurple,
                         fontWeight: FontWeight.w700,
