@@ -5812,20 +5812,20 @@ class _StorySettingsPageState extends State<StorySettingsPage> {
 
 // ---------------- IRANA ONLINE SHOP ----------------
 
-class OnlineShopPage extends StatelessWidget {
+class OnlineShopPage extends StatefulWidget {
   const OnlineShopPage({super.key});
 
   static const List<_OnlineShopCategory> categories = [
     _OnlineShopCategory(
       title: 'مواد غذایی',
-      subtitle: 'خرید روزانه و محصولات خوراکی',
-      icon: Icons.local_grocery_store_rounded,
+      subtitle: 'سوپری و مواد خوراکی',
+      icon: Icons.shopping_basket_rounded,
       color: Color(0xFF3D9B70),
     ),
     _OnlineShopCategory(
       title: 'پوشاک',
       subtitle: 'لباس، کیف و کفش',
-      icon: Icons.checkroom_rounded,
+      icon: Icons.shopping_bag_rounded,
       color: Color(0xFFD65B91),
     ),
     _OnlineShopCategory(
@@ -5836,13 +5836,13 @@ class OnlineShopPage extends StatelessWidget {
     ),
     _OnlineShopCategory(
       title: 'خدمات',
-      subtitle: 'خدمات و سرویس‌های مختلف',
+      subtitle: 'خدمات و سرویس‌ها',
       icon: Icons.home_repair_service_rounded,
       color: Color(0xFF5688C8),
     ),
     _OnlineShopCategory(
       title: 'ایساکو',
-      subtitle: 'قطعات و لوازم یدکی خودرو',
+      subtitle: 'قطعات خودرو',
       icon: Icons.directions_car_filled_rounded,
       color: Color(0xFF7861B5),
     ),
@@ -5853,6 +5853,41 @@ class OnlineShopPage extends StatelessWidget {
       color: Color(0xFF548B83),
     ),
   ];
+
+  @override
+  State<OnlineShopPage> createState() => _OnlineShopPageState();
+}
+
+class _OnlineShopPageState extends State<OnlineShopPage> {
+  String selectedCity = '';
+  bool loadingCity = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _refreshMarketCity();
+  }
+
+  Future<void> _refreshMarketCity() async {
+    try {
+      final city = await _loadMarketCity();
+      if (mounted) setState(() {
+        selectedCity = city;
+        loadingCity = false;
+      });
+    } catch (_) {
+      if (mounted) setState(() => loadingCity = false);
+    }
+  }
+
+  Future<void> _selectCity() async {
+    final result = await _showCitySearchDialog(context, selectedCity);
+    if (result == null || !mounted) return;
+    final isGps = result.startsWith('__GPS__');
+    final city = isGps ? result.substring(7) : result;
+    await _saveMarketCity(city, manual: !isGps);
+    if (mounted) setState(() => selectedCity = city);
+  }
 
   void openCategory(BuildContext context, _OnlineShopCategory category) {
     Navigator.push(
@@ -5866,50 +5901,122 @@ class OnlineShopPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final primary = Theme.of(context).colorScheme.primary;
+    final surface = Theme.of(context).colorScheme.surface;
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text(
-            'آنلاین شاپ',
-            style: TextStyle(fontWeight: FontWeight.bold),
+          title: const Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('IRANA', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 19)),
+              Text('بازار هوشمند ایرانا', style: TextStyle(fontSize: 11)),
+            ],
           ),
-          centerTitle: false,
+          actions: [
+            IconButton(
+              tooltip: 'اعلان‌ها',
+              icon: const Icon(Icons.notifications_none_rounded),
+              onPressed: () {},
+            ),
+            IconButton(
+              tooltip: 'سبد خرید',
+              icon: const Icon(Icons.shopping_bag_outlined),
+              onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('سبد خرید در مرحله بعد تکمیل می‌شود.')),
+              ),
+            ),
+          ],
         ),
         body: SafeArea(
           child: CustomScrollView(
             slivers: [
               SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
+                  child: Material(
+                    color: surface,
+                    borderRadius: BorderRadius.circular(18),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(18),
+                      onTap: _selectCity,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(color: primary.withOpacity(.22)),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(Icons.location_on_rounded, color: primary),
+                            const SizedBox(width: 9),
+                            Expanded(
+                              child: Text(
+                                loadingCity
+                                    ? 'در حال تشخیص شهر...'
+                                    : selectedCity.isEmpty
+                                        ? 'شهر خود را انتخاب کنید'
+                                        : selectedCity,
+                                style: const TextStyle(fontWeight: FontWeight.w700),
+                              ),
+                            ),
+                            Icon(Icons.search_rounded, color: primary),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              SliverToBoxAdapter(
                 child: Container(
-                  margin: const EdgeInsets.fromLTRB(16, 12, 16, 20),
+                  margin: const EdgeInsets.fromLTRB(16, 0, 16, 18),
                   padding: const EdgeInsets.all(20),
                   decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [primary, primary.withOpacity(0.72)],
+                    gradient: const LinearGradient(
+                      colors: [Color(0xFF3214A5), Color(0xFF8151D6), Color(0xFFE05B9A)],
                       begin: Alignment.topRight,
                       end: Alignment.bottomLeft,
                     ),
                     borderRadius: BorderRadius.circular(24),
+                    boxShadow: [
+                      BoxShadow(color: primary.withOpacity(.18), blurRadius: 16, offset: const Offset(0, 7)),
+                    ],
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: const [
-                      Text(
-                        'تبلیغات ویژه بازار ایرانا',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 20,
-                          fontWeight: FontWeight.bold,
+                  child: Row(
+                    children: [
+                      const Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('تبلیغات ویژه بازار ایرانا',
+                                style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
+                            SizedBox(height: 7),
+                            Text('پیشنهادهای فروشگاه‌های شهر شما',
+                                style: TextStyle(color: Colors.white, fontSize: 12)),
+                          ],
                         ),
                       ),
-                      SizedBox(height: 8),
-                      Text(
-                        'دسته موردنظرت را انتخاب کن',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 13,
-                        ),
+                      Container(
+                        width: 64,
+                        height: 64,
+                        decoration: BoxDecoration(color: Colors.white.withOpacity(.16), borderRadius: BorderRadius.circular(20)),
+                        child: const Icon(Icons.local_offer_rounded, color: Colors.white, size: 36),
                       ),
+                    ],
+                  ),
+                ),
+              ),
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(18, 0, 18, 12),
+                  child: Row(
+                    children: [
+                      const Expanded(
+                        child: Text('دسته‌بندی‌های بازار',
+                            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                      ),
+                      Text('همه دسته‌ها', style: TextStyle(color: primary, fontSize: 12, fontWeight: FontWeight.w700)),
                     ],
                   ),
                 ),
@@ -5918,30 +6025,59 @@ class OnlineShopPage extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 14),
                 sliver: SliverGrid(
                   gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 2,
-                    mainAxisSpacing: 12,
-                    crossAxisSpacing: 12,
-                    childAspectRatio: 1.16,
+                    crossAxisCount: 3,
+                    mainAxisSpacing: 10,
+                    crossAxisSpacing: 10,
+                    childAspectRatio: .91,
                   ),
                   delegate: SliverChildBuilderDelegate(
                     (context, index) {
-                      final category = categories[index];
+                      final category = OnlineShopPage.categories[index];
                       return _OnlineShopCategoryCard(
                         category: category,
                         onTap: () => openCategory(context, category),
                       );
                     },
-                    childCount: categories.length,
+                    childCount: OnlineShopPage.categories.length,
                   ),
                 ),
               ),
-              const SliverToBoxAdapter(
-                child: Padding(
-                  padding: EdgeInsets.fromLTRB(18, 18, 18, 24),
-                  child: Text(
-                    'فروشگاه‌ها و زیرمجموعه‌های هر بخش به‌مرور اضافه می‌شوند.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: Colors.grey, fontSize: 12),
+              SliverToBoxAdapter(
+                child: Container(
+                  margin: const EdgeInsets.fromLTRB(16, 20, 16, 24),
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: primary.withOpacity(.07),
+                    borderRadius: BorderRadius.circular(22),
+                    border: Border.all(color: primary.withOpacity(.12)),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 58,
+                        height: 58,
+                        decoration: BoxDecoration(
+                          color: primary.withOpacity(.13),
+                          borderRadius: BorderRadius.circular(17),
+                        ),
+                        child: Icon(Icons.near_me_rounded, color: primary, size: 32),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text('بازار نزدیک شما', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                            const SizedBox(height: 4),
+                            Text(
+                              selectedCity.isEmpty ? 'برای دیدن بازار شهر، موقعیت خود را انتخاب کنید' : 'فروشگاه‌ها و خدمات در $selectedCity',
+                              style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Icon(Icons.chevron_left_rounded, color: primary),
+                    ],
                   ),
                 ),
               ),
