@@ -6046,10 +6046,55 @@ class _OnlineShopCategoryCard extends StatelessWidget {
   }
 }
 
-class _OnlineShopCategoryPage extends StatelessWidget {
+Future<String?> _showCitySearchDialog(BuildContext context, String currentCity) async {
+  final controller = TextEditingController(text: currentCity);
+  return showDialog<String>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: const Text('انتخاب شهر'),
+      content: TextField(
+        controller: controller,
+        autofocus: true,
+        textDirection: TextDirection.rtl,
+        decoration: const InputDecoration(
+          hintText: 'نام شهر را جستجو یا وارد کن',
+          prefixIcon: Icon(Icons.search_rounded),
+          border: OutlineInputBorder(),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(dialogContext),
+          child: const Text('انصراف'),
+        ),
+        FilledButton(
+          onPressed: () {
+            final city = controller.text.trim();
+            Navigator.pop(dialogContext, city.isEmpty ? null : city);
+          },
+          child: const Text('انتخاب شهر'),
+        ),
+      ],
+    ),
+  );
+}
+
+class _OnlineShopCategoryPage extends StatefulWidget {
   final _OnlineShopCategory category;
 
   const _OnlineShopCategoryPage({required this.category});
+
+  @override
+  State<_OnlineShopCategoryPage> createState() => _OnlineShopCategoryPageState();
+}
+
+class _OnlineShopCategoryPageState extends State<_OnlineShopCategoryPage> {
+  String selectedCity = '';
+
+  Future<void> selectCity() async {
+    final city = await _showCitySearchDialog(context, selectedCity);
+    if (city != null && mounted) setState(() => selectedCity = city);
+  }
 
   static const Map<String, List<String>> subcategories = {
     'مواد غذایی': [
@@ -6089,11 +6134,21 @@ class _OnlineShopCategoryPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final items = subcategories[category.title];
+    final category = widget.category;
+    final items = _OnlineShopCategoryPage.subcategories[category.title];
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        appBar: AppBar(title: Text(category.title)),
+        appBar: AppBar(
+          title: Text(selectedCity.isEmpty ? category.title : '${category.title} - $selectedCity'),
+          actions: [
+            IconButton(
+              tooltip: 'جستجوی شهر',
+              icon: const Icon(Icons.search_rounded),
+              onPressed: selectCity,
+            ),
+          ],
+        ),
         body: items != null
             ? ListView(
                 padding: const EdgeInsets.all(16),
@@ -6190,10 +6245,22 @@ class _OnlineShopCategoryPage extends StatelessWidget {
 }
 
 
-class _OnlineShopTradesPage extends StatelessWidget {
+class _OnlineShopTradesPage extends StatefulWidget {
   final _OnlineShopCategory category;
 
   const _OnlineShopTradesPage({required this.category});
+
+  @override
+  State<_OnlineShopTradesPage> createState() => _OnlineShopTradesPageState();
+}
+
+class _OnlineShopTradesPageState extends State<_OnlineShopTradesPage> {
+  String selectedCity = '';
+
+  Future<void> selectCity() async {
+    final city = await _showCitySearchDialog(context, selectedCity);
+    if (city != null && mounted) setState(() => selectedCity = city);
+  }
 
   static const List<String> trades = [
     'استاد گچ‌کار',
@@ -6223,7 +6290,16 @@ class _OnlineShopTradesPage extends StatelessWidget {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        appBar: AppBar(title: const Text('استادکار')),
+        appBar: AppBar(
+          title: Text(selectedCity.isEmpty ? 'استادکار' : 'استادکار - $selectedCity'),
+          actions: [
+            IconButton(
+              tooltip: 'جستجوی شهر',
+              icon: const Icon(Icons.search_rounded),
+              onPressed: selectCity,
+            ),
+          ],
+        ),
         body: ListView(
           padding: const EdgeInsets.all(16),
           children: [
@@ -6238,8 +6314,8 @@ class _OnlineShopTradesPage extends StatelessWidget {
               Card(
                 child: ListTile(
                   leading: CircleAvatar(
-                    backgroundColor: category.color.withOpacity(0.13),
-                    child: Icon(Icons.engineering_rounded, color: category.color),
+                    backgroundColor: widget.category.color.withOpacity(0.13),
+                    child: Icon(Icons.engineering_rounded, color: widget.category.color),
                   ),
                   title: Text(trade, style: const TextStyle(fontWeight: FontWeight.w600)),
                   trailing: const Icon(Icons.chevron_left_rounded),
