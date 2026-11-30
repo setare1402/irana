@@ -3,6 +3,8 @@ import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:geocoding/geocoding.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
@@ -6046,6 +6048,63 @@ class _OnlineShopCategoryCard extends StatelessWidget {
   }
 }
 
+Future<String?> _detectCurrentCity() async {
+  final serviceEnabled = await Geolocator.isLocationServiceEnabled();
+  if (!serviceEnabled) return null;
+
+  var permission = await Geolocator.checkPermission();
+  if (permission == LocationPermission.denied) {
+    permission = await Geolocator.requestPermission();
+  }
+  if (permission == LocationPermission.denied ||
+      permission == LocationPermission.deniedForever) {
+    return null;
+  }
+
+  final position = await Geolocator.getCurrentPosition(
+    locationSettings: const LocationSettings(
+      accuracy: LocationAccuracy.medium,
+      timeLimit: Duration(seconds: 15),
+    ),
+  );
+  final places = await placemarkFromCoordinates(
+    position.latitude,
+    position.longitude,
+  );
+  if (places.isEmpty) return null;
+  final place = places.first;
+  final city = (place.locality?.trim().isNotEmpty == true)
+      ? place.locality!.trim()
+      : (place.subAdministrativeArea?.trim().isNotEmpty == true)
+          ? place.subAdministrativeArea!.trim()
+          : place.administrativeArea?.trim();
+  return (city == null || city.isEmpty) ? null : city;
+}
+
+Future<void> _saveMarketCity(String city, {required bool manual}) async {
+  final prefs = await SharedPreferences.getInstance();
+  await prefs.setString('irana_market_city', city);
+  await prefs.setBool('irana_market_city_manual', manual);
+}
+
+Future<String> _loadMarketCity() async {
+  final prefs = await SharedPreferences.getInstance();
+  final manual = prefs.getBool('irana_market_city_manual') ?? false;
+  final savedCity = prefs.getString('irana_market_city') ?? '';
+  if (manual && savedCity.isNotEmpty) return savedCity;
+
+  try {
+    final detected = await _detectCurrentCity();
+    if (detected != null) {
+      await _saveMarketCity(detected, manual: false);
+      return detected;
+    }
+  } catch (_) {
+    // Keep the last known city if GPS or reverse geocoding is unavailable.
+  }
+  return savedCity;
+}
+
 Future<String?> _showCitySearchDialog(BuildContext context, String currentCity) async {
   final controller = TextEditingController(text: currentCity);
   return showDialog<String>(
@@ -6057,7 +6116,7 @@ Future<String?> _showCitySearchDialog(BuildContext context, String currentCity) 
         autofocus: true,
         textDirection: TextDirection.rtl,
         decoration: const InputDecoration(
-          hintText: 'نام شهر را جستجو یا وارد کن',
+          hintText: 'شهر خود را انتخاب کنید',
           prefixIcon: Icon(Icons.search_rounded),
           border: OutlineInputBorder(),
         ),
@@ -6066,6 +6125,25 @@ Future<String?> _showCitySearchDialog(BuildContext context, String currentCity) 
         TextButton(
           onPressed: () => Navigator.pop(dialogContext),
           child: const Text('انصراف'),
+        ),
+        TextButton.icon(
+          onPressed: () async {
+            try {
+              final city = await _detectCurrentCity();
+              if (!dialogContext.mounted) return;
+              Navigator.pop(
+                dialogContext,
+                city == null ? null : '__GPS__$city',
+              );
+            } catch (_) {
+              if (!dialogContext.mounted) return;
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('تشخیص موقعیت ممکن نشد؛ شهر را دستی انتخاب کنید.')),
+              );
+            }
+          },
+          icon: const Icon(Icons.my_location_rounded),
+          label: const Text('موقعیت فعلی من'),
         ),
         FilledButton(
           onPressed: () {
@@ -6091,9 +6169,26 @@ class _OnlineShopCategoryPage extends StatefulWidget {
 class _OnlineShopCategoryPageState extends State<_OnlineShopCategoryPage> {
   String selectedCity = '';
 
+  @override
+  void initState() {
+    super.initState();
+    _refreshMarketCity();
+  }
+
+  Future<void> _refreshMarketCity() async {
+    try {
+      final city = await _loadMarketCity();
+      if (mounted && city.isNotEmpty) setState(() => selectedCity = city);
+    } catch (_) {}
+  }
+
   Future<void> selectCity() async {
-    final city = await _showCitySearchDialog(context, selectedCity);
-    if (city != null && mounted) setState(() => selectedCity = city);
+    final result = await _showCitySearchDialog(context, selectedCity);
+    if (result == null || !mounted) return;
+    final isGps = result.startsWith('__GPS__');
+    final city = isGps ? result.substring(7) : result;
+    await _saveMarketCity(city, manual: !isGps);
+    if (mounted) setState(() => selectedCity = city);
   }
 
   static const Map<String, List<String>> subcategories = {
@@ -6257,9 +6352,26 @@ class _OnlineShopTradesPage extends StatefulWidget {
 class _OnlineShopTradesPageState extends State<_OnlineShopTradesPage> {
   String selectedCity = '';
 
+  @override
+  void initState() {
+    super.initState();
+    _refreshMarketCity();
+  }
+
+  Future<void> _refreshMarketCity() async {
+    try {
+      final city = await _loadMarketCity();
+      if (mounted && city.isNotEmpty) setState(() => selectedCity = city);
+    } catch (_) {}
+  }
+
   Future<void> selectCity() async {
-    final city = await _showCitySearchDialog(context, selectedCity);
-    if (city != null && mounted) setState(() => selectedCity = city);
+    final result = await _showCitySearchDialog(context, selectedCity);
+    if (result == null || !mounted) return;
+    final isGps = result.startsWith('__GPS__');
+    final city = isGps ? result.substring(7) : result;
+    await _saveMarketCity(city, manual: !isGps);
+    if (mounted) setState(() => selectedCity = city);
   }
 
   static const List<String> trades = [
