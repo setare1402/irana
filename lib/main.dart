@@ -5837,6 +5837,12 @@ class OnlineShopPage extends StatelessWidget {
       icon: Icons.directions_car_filled_rounded,
       color: Color(0xFF7861B5),
     ),
+    _OnlineShopCategory(
+      title: 'نیروی کار',
+      subtitle: 'استادکار و نیروی ساده',
+      icon: Icons.engineering_rounded,
+      color: Color(0xFF548B83),
+    ),
   ];
 
   void openCategory(BuildContext context, _OnlineShopCategory category) {
@@ -6049,15 +6055,39 @@ class _OnlineShopCategoryPage extends StatelessWidget {
 
   const _OnlineShopCategoryPage({required this.category});
 
+  static const Map<String, List<String>> subcategories = {
+    'ابزار': [
+      'ابزار یراق',
+      'ام دی اف',
+      'آب تصفیه',
+      'الکتریکی',
+      'مصالح ساختمانی',
+    ],
+    'خدمات': [
+      'پمپ‌سازی و کلرسازی',
+      'خدمات آبگرمکن، پکیج و رادیات',
+      'خدمات بالابر ساختمانی',
+      'سیم‌پیچی دینام',
+      'در و پنجره UPVC',
+      'در چوبی و ضدسرقت',
+      'آهنگری',
+      'جوشکار سیار',
+      'شیشه‌بری',
+    ],
+    'نیروی کار': [
+      'استادکار',
+      'نیروی ساده',
+    ],
+  };
+
   @override
   Widget build(BuildContext context) {
+    final items = subcategories[category.title];
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        appBar: AppBar(
-          title: Text(category.title),
-        ),
-        body: category.title == 'ابزار'
+        appBar: AppBar(title: Text(category.title)),
+        body: items != null
             ? ListView(
                 padding: const EdgeInsets.all(16),
                 children: [
@@ -6067,9 +6097,9 @@ class _OnlineShopCategoryPage extends StatelessWidget {
                       children: [
                         Icon(category.icon, color: category.color, size: 28),
                         const SizedBox(width: 10),
-                        const Text(
-                          'زیرمجموعه‌های ابزار',
-                          style: TextStyle(
+                        Text(
+                          'زیرمجموعه‌های ${category.title}',
+                          style: const TextStyle(
                             fontSize: 19,
                             fontWeight: FontWeight.bold,
                           ),
@@ -6077,19 +6107,15 @@ class _OnlineShopCategoryPage extends StatelessWidget {
                       ],
                     ),
                   ),
-                  for (final item in const [
-                    'ابزار یراق',
-                    'ام دی اف',
-                    'آب تصفیه',
-                    'سیم پیچی',
-                    'مصالح ساختمانی',
-                  ])
+                  for (final item in items)
                     Card(
                       child: ListTile(
                         leading: CircleAvatar(
                           backgroundColor: category.color.withOpacity(0.13),
-                          child: Icon(Icons.handyman_rounded,
-                              color: category.color),
+                          child: Icon(
+                            category.icon,
+                            color: category.color,
+                          ),
                         ),
                         title: Text(
                           item,
@@ -6134,7 +6160,7 @@ class _OnlineShopCategoryPage extends StatelessWidget {
                       ),
                       const SizedBox(height: 10),
                       const Text(
-                        'زیرمجموعه‌های این بخش را طبق فهرست تو اضافه می‌کنیم.',
+                        'زیرمجموعه‌های این بخش فعلاً اضافه نشده‌اند.',
                         textAlign: TextAlign.center,
                         style: TextStyle(height: 1.8, color: Colors.grey),
                       ),
