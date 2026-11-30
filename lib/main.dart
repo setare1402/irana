@@ -6057,43 +6057,91 @@ class _OnlineShopCategoryPage extends StatelessWidget {
         appBar: AppBar(
           title: Text(category.title),
         ),
-        body: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(28),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 86,
-                  height: 86,
-                  decoration: BoxDecoration(
-                    color: category.color.withOpacity(0.13),
-                    borderRadius: BorderRadius.circular(26),
+        body: category.title == 'ابزار'
+            ? ListView(
+                padding: const EdgeInsets.all(16),
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(4, 8, 4, 18),
+                    child: Row(
+                      children: [
+                        Icon(category.icon, color: category.color, size: 28),
+                        const SizedBox(width: 10),
+                        const Text(
+                          'زیرمجموعه‌های ابزار',
+                          style: TextStyle(
+                            fontSize: 19,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                  child: Icon(
-                    category.icon,
-                    color: category.color,
-                    size: 46,
+                  for (final item in const [
+                    'ابزار یراق',
+                    'ام دی اف',
+                    'آب تصفیه',
+                    'سیم پیچی',
+                    'مصالح ساختمانی',
+                  ])
+                    Card(
+                      child: ListTile(
+                        leading: CircleAvatar(
+                          backgroundColor: category.color.withOpacity(0.13),
+                          child: Icon(Icons.handyman_rounded,
+                              color: category.color),
+                        ),
+                        title: Text(
+                          item,
+                          style: const TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                        trailing: const Icon(Icons.chevron_left_rounded),
+                        onTap: () {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text('بخش $item انتخاب شد')),
+                          );
+                        },
+                      ),
+                    ),
+                ],
+              )
+            : Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(28),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 86,
+                        height: 86,
+                        decoration: BoxDecoration(
+                          color: category.color.withOpacity(0.13),
+                          borderRadius: BorderRadius.circular(26),
+                        ),
+                        child: Icon(
+                          category.icon,
+                          color: category.color,
+                          size: 46,
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                      Text(
+                        category.title,
+                        style: const TextStyle(
+                          fontSize: 22,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      const Text(
+                        'زیرمجموعه‌های این بخش را طبق فهرست تو اضافه می‌کنیم.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(height: 1.8, color: Colors.grey),
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(height: 20),
-                Text(
-                  category.title,
-                  style: const TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                const Text(
-                  'این بخش ایجاد شده است. زیرمجموعه‌ها و فروشگاه‌های آن را در مرحله بعد طبق فهرست خودت اضافه می‌کنیم.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(height: 1.8, color: Colors.grey),
-                ),
-              ],
-            ),
-          ),
-        ),
+              ),
       ),
     );
   }
