@@ -6131,9 +6131,18 @@ class _OnlineShopCategoryPage extends StatelessWidget {
                         ),
                         trailing: const Icon(Icons.chevron_left_rounded),
                         onTap: () {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text('بخش $item انتخاب شد')),
-                          );
+                          if (category.title == 'نیروی کار' && item == 'استادکار') {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => _OnlineShopTradesPage(category: category),
+                              ),
+                            );
+                          } else {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text('بخش $item انتخاب شد')),
+                            );
+                          }
                         },
                       ),
                     ),
@@ -6176,6 +6185,74 @@ class _OnlineShopCategoryPage extends StatelessWidget {
                   ),
                 ),
               ),
+      ),
+    );
+  }
+}
+
+
+class _OnlineShopTradesPage extends StatelessWidget {
+  final _OnlineShopCategory category;
+
+  const _OnlineShopTradesPage({required this.category});
+
+  static const List<String> trades = [
+    'استاد گچ‌کار',
+    'استاد سنگ‌کار',
+    'استاد کاشی‌کار',
+    'استاد سفت‌کار',
+    'استاد جوشکار خرده',
+    'استاد اسکلت‌کار فلزی',
+    'استاد آرماتوربند',
+    'استاد لوله‌کش آب و فاضلاب',
+    'استاد لوله‌کش گاز',
+    'استاد برق‌کار',
+    'استاد راویزکار',
+    'کامپوزیت',
+    'نقاش ساختمان',
+    'نقاش در و پنجره',
+    'استاد تیرچه‌کار',
+    'استاد سقف کاذب',
+    'استاد شاسی‌کشی نما و راویز',
+    'استاد آجرنما',
+    'قیر و ایزوگام‌کار',
+    'نصاب آیفون و خدمات',
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Scaffold(
+        appBar: AppBar(title: const Text('استادکار')),
+        body: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            const Padding(
+              padding: EdgeInsets.fromLTRB(4, 8, 4, 18),
+              child: Text(
+                'تخصص‌های استادکار',
+                style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold),
+              ),
+            ),
+            for (final trade in trades)
+              Card(
+                child: ListTile(
+                  leading: CircleAvatar(
+                    backgroundColor: category.color.withOpacity(0.13),
+                    child: Icon(Icons.engineering_rounded, color: category.color),
+                  ),
+                  title: Text(trade, style: const TextStyle(fontWeight: FontWeight.w600)),
+                  trailing: const Icon(Icons.chevron_left_rounded),
+                  onTap: () {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text('بخش $trade انتخاب شد')),
+                    );
+                  },
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
