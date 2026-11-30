@@ -6056,6 +6056,14 @@ class _OnlineShopCategoryPage extends StatelessWidget {
   const _OnlineShopCategoryPage({required this.category});
 
   static const Map<String, List<String>> subcategories = {
+    'مواد غذایی': [
+      'سوپری',
+      'فروشگاه‌های زنجیره‌ای',
+      'پروتئینی',
+      'قصابی',
+      'خشکبار',
+      'میوه‌فروشی',
+    ],
     'ابزار': [
       'ابزار یراق',
       'ام دی اف',
