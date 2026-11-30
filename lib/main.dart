@@ -1661,8 +1661,7 @@ class _IranaHomeState extends State<IranaHome> {
                   ),
                 ),
                 actions: [
-                  IconButton(
-                    tooltip: 'آنلاین شاپ',
+                  TextButton.icon(
                     onPressed: () {
                       Navigator.push(
                         context,
@@ -1674,6 +1673,14 @@ class _IranaHomeState extends State<IranaHome> {
                     icon: const Icon(
                       Icons.shopping_bag_outlined,
                       color: iranaPurple,
+                    ),
+                    label: const Text(
+                      'چیزی لازم نداری 👈👈',
+                      style: TextStyle(
+                        color: iranaPurple,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 12,
+                      ),
                     ),
                   ),
                   IconButton(
