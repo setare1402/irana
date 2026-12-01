@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:geocoding/geocoding.dart';
@@ -5289,394 +5290,242 @@ class _IranaLivePageState extends State<IranaLivePage> {
 
 class StoryCreatePage extends StatefulWidget {
   final Future<void> Function(XFile file, bool isVideo) onPublish;
-
-  const StoryCreatePage({
-    super.key,
-    required this.onPublish,
-  });
-
+  const StoryCreatePage({super.key, required this.onPublish});
   @override
   State<StoryCreatePage> createState() => _StoryCreatePageState();
 }
 
 class _StoryCreatePageState extends State<StoryCreatePage> {
-  final ImagePicker picker = ImagePicker();
-
+  final picker = ImagePicker();
+  final previewKey = GlobalKey();
+  final textController = TextEditingController();
   XFile? selectedFile;
-  bool selectedVideo = false;
-  bool publishing = false;
+  bool selectedVideo = false, publishing = false;
+  int filterIndex = 0, templateIndex = 0;
+  String overlayText = '';
+  final List<String> stickers = [];
 
-  bool isVideoFile(XFile file) {
-    final mime = file.mimeType ?? '';
-    final name = file.name.toLowerCase();
+  static const filterNames = ['اصلی', 'گرم', 'سرد', 'سیاه‌وسفید', 'رویایی'];
+  static const filterValues = <List<double>>[
+    <double>[1,0,0,0,0, 0,1,0,0,0, 0,0,1,0,0, 0,0,0,1,0],
+    <double>[1.12,0,0,0,12, 0,1.04,0,0,4, 0,0,.88,0,0, 0,0,0,1,0],
+    <double>[.88,0,0,0,0, 0,1.02,0,0,2, 0,0,1.15,0,0, 0,0,0,1,0],
+    <double>[.2126,.7152,.0722,0,0, .2126,.7152,.0722,0,0, .2126,.7152,.0722,0,0, 0,0,0,1,0],
+    <double>[1.08,0,0,0,10, 0,1.03,0,0,8, 0,0,1.08,0,12, 0,0,0,1,0],
+  ];
+  static const stickerOptions = ['🏇','❤️','✨','🔥','🌸','👑','😂','⭐','💜','☀️'];
+  static const templateNames = ['بدون قاب','طلایی','صورتی','بنفش'];
 
-    return mime.startsWith('video/') ||
-        name.endsWith('.mp4') ||
-        name.endsWith('.mov') ||
-        name.endsWith('.m4v');
+  @override
+  void dispose() { textController.dispose(); super.dispose(); }
+
+  void message(String value) {
+    if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(value)));
   }
 
-  Future<void> chooseGallery() async {
+  bool isVideo(XFile f) {
+    final m=f.mimeType ?? '', n=f.name.toLowerCase();
+    return m.startsWith('video/') || n.endsWith('.mp4') || n.endsWith('.mov') || n.endsWith('.m4v');
+  }
+
+  Future<void> pick({ImageSource? source, bool video=false}) async {
     try {
-      final file = await picker.pickMedia();
-      if (file == null || !mounted) return;
-
+      final f = source == null ? await picker.pickMedia() :
+        video ? await picker.pickVideo(source: source, maxDuration: const Duration(seconds: 60)) :
+        await picker.pickImage(source: source, imageQuality: 95);
+      if (f == null || !mounted) return;
       setState(() {
-        selectedFile = file;
-        selectedVideo = isVideoFile(file);
+        selectedFile=f; selectedVideo=video || isVideo(f);
+        filterIndex=0; templateIndex=0; overlayText=''; stickers.clear();
       });
-    } catch (_) {
-      showMessage('بازکردن گالری انجام نشد');
-    }
+    } catch (_) { message('بازکردن رسانه انجام نشد'); }
   }
 
-  Future<void> takePhoto() async {
-    try {
-      final file = await picker.pickImage(
-        source: ImageSource.camera,
-        imageQuality: 90,
-      );
-
-      if (file == null || !mounted) return;
-
-      setState(() {
-        selectedFile = file;
-        selectedVideo = false;
-      });
-    } catch (_) {
-      showMessage('بازکردن دوربین انجام نشد');
-    }
-  }
-
-  Future<void> recordVideo() async {
-    try {
-      final file = await picker.pickVideo(
-        source: ImageSource.camera,
-        maxDuration: const Duration(seconds: 60),
-      );
-
-      if (file == null || !mounted) return;
-
-      setState(() {
-        selectedFile = file;
-        selectedVideo = true;
-      });
-    } catch (_) {
-      showMessage('ضبط ویدئو انجام نشد');
-    }
-  }
-
-  void showMessage(String message) {
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
+  Future<void> showFilters() async {
+    await showModalBottomSheet<void>(
+      context: context, backgroundColor: const Color(0xFF282231),
+      builder: (c) => SafeArea(child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('افکت‌های تصویر', style: TextStyle(color: Colors.white,fontSize:18,fontWeight:FontWeight.bold)),
+          const SizedBox(height:12),
+          Wrap(spacing:8, children: List.generate(filterNames.length,(i)=>ChoiceChip(
+            label:Text(filterNames[i]), selected:filterIndex==i,
+            onSelected:(_) { setState(()=>filterIndex=i); Navigator.pop(c); },
+          ))),
+        ]),
+      )),
     );
   }
 
-  void showComingSoon(String feature) {
-    showMessage('$feature در مرحله بعد فعال می‌شود 💜');
+  Future<void> showTemplates() async {
+    await showModalBottomSheet<void>(
+      context: context, backgroundColor: const Color(0xFF282231),
+      builder: (c) => SafeArea(child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[
+          const Text('قالب‌های آماده',style:TextStyle(color:Colors.white,fontSize:18,fontWeight:FontWeight.bold)),
+          const SizedBox(height:12),
+          Wrap(spacing:8,children:List.generate(templateNames.length,(i)=>ChoiceChip(
+            label:Text(templateNames[i]),selected:templateIndex==i,
+            onSelected:(_) {setState(()=>templateIndex=i);Navigator.pop(c);},
+          ))),
+        ]),
+      )),
+    );
+  }
+
+  Future<void> showStickers() async {
+    await showModalBottomSheet<void>(
+      context:context, backgroundColor:const Color(0xFF282231),
+      builder:(c)=>SafeArea(child:Padding(
+        padding:const EdgeInsets.all(18),
+        child:Column(mainAxisSize:MainAxisSize.min,children:[
+          const Text('استیکرها',style:TextStyle(color:Colors.white,fontSize:18,fontWeight:FontWeight.bold)),
+          const SizedBox(height:12),
+          Wrap(spacing:12,runSpacing:12,children:stickerOptions.map((v)=>InkWell(
+            onTap:(){setState(()=>stickers.add(v));Navigator.pop(c);},
+            child:Container(width:52,height:52,alignment:Alignment.center,
+              decoration:BoxDecoration(color:Colors.white12,borderRadius:BorderRadius.circular(14)),
+              child:Text(v,style:const TextStyle(fontSize:29))),
+          )).toList()),
+          TextButton(onPressed:(){setState(()=>stickers.clear());Navigator.pop(c);},child:const Text('پاک‌کردن استیکرها')),
+        ]),
+      )),
+    );
+  }
+
+  Future<void> addText() async {
+    textController.text=overlayText;
+    final v=await showDialog<String>(context:context,builder:(c)=>Directionality(
+      textDirection:TextDirection.rtl,
+      child:AlertDialog(title:const Text('نوشتن روی استوری'),
+        content:TextField(controller:textController,autofocus:true,maxLines:3,decoration:const InputDecoration(hintText:'متن دلخواهت را بنویس')),
+        actions:[
+          TextButton(onPressed:()=>Navigator.pop(c),child:const Text('انصراف')),
+          TextButton(onPressed:()=>Navigator.pop(c,''),child:const Text('پاک‌کردن')),
+          FilledButton(onPressed:()=>Navigator.pop(c,textController.text.trim()),child:const Text('ثبت')),
+        ],
+      ),
+    ));
+    if(v!=null && mounted) setState(()=>overlayText=v);
+  }
+
+  Widget tool(IconData icon,String title,VoidCallback action,{Color color=Colors.white}) =>
+    InkWell(onTap:action,borderRadius:BorderRadius.circular(14),child:SizedBox(width:62,child:Padding(
+      padding:const EdgeInsets.symmetric(vertical:9),
+      child:Column(mainAxisSize:MainAxisSize.min,children:[
+        Container(width:43,height:43,decoration:BoxDecoration(color:color.withOpacity(.15),borderRadius:BorderRadius.circular(14),border:Border.all(color:color.withOpacity(.35))),child:Icon(icon,color:color,size:23)),
+        const SizedBox(height:5),Text(title,style:const TextStyle(color:Colors.white,fontSize:10)),
+      ]),
+    )));
+
+  Widget preview() {
+    if(selectedFile==null) return Container(color:const Color(0xFF211B2A),child:const Center(child:Column(
+      mainAxisSize:MainAxisSize.min,children:[
+        Icon(Icons.add_photo_alternate_outlined,color:Colors.white70,size:76),
+        SizedBox(height:16),Text('داستان جدید خود را بساز',style:TextStyle(color:Colors.white,fontSize:19,fontWeight:FontWeight.bold)),
+        SizedBox(height:8),Text('از گالری انتخاب کن یا عکس بگیر',style:TextStyle(color:Colors.white60,fontSize:12)),
+      ],
+    )));
+    return RepaintBoundary(key:previewKey,child:Stack(fit:StackFit.expand,children:[
+      Container(color:Colors.black),
+      if(selectedVideo) const Center(child:Column(mainAxisSize:MainAxisSize.min,children:[
+        Icon(Icons.movie_creation_outlined,color:Colors.white,size:64),SizedBox(height:8),
+        Text('پیش‌نمایش ویدئو',style:TextStyle(color:Colors.white)),
+        Text('افکت و قالب روی ویدئو اعمال نمی‌شود',style:TextStyle(color:Colors.white60,fontSize:10)),
+      ])) else ColorFiltered(
+        colorFilter:ColorFilter.matrix(filterValues[filterIndex]),
+        child:Image.file(File(selectedFile!.path),fit:BoxFit.contain),
+      ),
+      if(templateIndex>0) IgnorePointer(child:Container(margin:const EdgeInsets.all(9),decoration:BoxDecoration(
+        border:Border.all(color:templateIndex==1?iranaGold:templateIndex==2?iranaPink:const Color(0xFF9C79E8),width:templateIndex==1?8:5),
+        borderRadius:BorderRadius.circular(templateIndex==1?5:18),
+      ))),
+      if(overlayText.isNotEmpty) Positioned(left:18,right:18,bottom:32,child:Text(overlayText,textAlign:TextAlign.center,
+        style:const TextStyle(color:Colors.white,fontSize:25,fontWeight:FontWeight.bold,shadows:[Shadow(color:Colors.black,blurRadius:8)]))),
+      if(stickers.isNotEmpty) Positioned(top:30,left:16,child:Wrap(spacing:6,children:stickers.map((v)=>Text(v,style:const TextStyle(fontSize:34,shadows:[Shadow(color:Colors.black54,blurRadius:5)]))).toList())),
+    ]));
+  }
+
+  Future<XFile> renderEditedPhoto() async {
+    if(selectedVideo || selectedFile==null || (filterIndex==0 && templateIndex==0 && overlayText.isEmpty && stickers.isEmpty)) return selectedFile!;
+    try {
+      await WidgetsBinding.instance.endOfFrame;
+      final boundary=previewKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
+      if(boundary==null) return selectedFile!;
+      final img=await boundary.toImage(pixelRatio:2);
+      final bytes=await img.toByteData(format:ui.ImageByteFormat.png);
+      img.dispose();
+      if(bytes==null) return selectedFile!;
+      final dir=await getTemporaryDirectory();
+      final out=File('${dir.path}/irana_story_${DateTime.now().microsecondsSinceEpoch}.png');
+      await out.writeAsBytes(bytes.buffer.asUint8List(),flush:true);
+      return XFile(out.path,mimeType:'image/png');
+    } catch (_) { message('ذخیره ویرایش تصویر انجام نشد؛ عکس اصلی منتشر می‌شود'); return selectedFile!; }
   }
 
   Future<void> publishStory() async {
-    if (selectedFile == null) {
-      showMessage('ابتدا عکس یا ویدئو انتخاب کن');
-      return;
-    }
-
-    setState(() => publishing = true);
-
+    if(selectedFile==null){message('ابتدا عکس یا ویدئو انتخاب کن');return;}
+    setState(()=>publishing=true);
     try {
-      await widget.onPublish(selectedFile!, selectedVideo);
-
-      if (!mounted) return;
-
+      final file=await renderEditedPhoto();
+      await widget.onPublish(file,selectedVideo);
+      if(!mounted)return;
       Navigator.pop(context);
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('استوری منتشر شد 💜')),
-      );
-    } catch (_) {
-      if (mounted) showMessage('انتشار استوری انجام نشد');
-    } finally {
-      if (mounted) setState(() => publishing = false);
-    }
-  }
-
-  Widget actionItem({
-    required IconData icon,
-    required String title,
-    required VoidCallback onTap,
-    Color? color,
-  }) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(15),
-      child: Container(
-        width: 72,
-        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
-        child: Column(
-          children: [
-            Container(
-              width: 52,
-              height: 52,
-              decoration: BoxDecoration(
-                color: (color ?? iranaPurple).withOpacity(0.10),
-                borderRadius: BorderRadius.circular(17),
-              ),
-              child: Icon(
-                icon,
-                color: color ?? iranaPurple,
-                size: 27,
-              ),
-            ),
-            const SizedBox(height: 7),
-            Text(
-              title,
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 11),
-            ),
-          ],
-        ),
-      ),
-    );
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('استوری منتشر شد 💜')));
+    } catch (_) {message('انتشار استوری انجام نشد');}
+    finally {if(mounted)setState(()=>publishing=false);}
   }
 
   @override
-  Widget build(BuildContext context) {
-    return Directionality(
-      textDirection: TextDirection.rtl,
-      child: Scaffold(
-        backgroundColor: const Color(0xFF17131D),
-        appBar: AppBar(
-          backgroundColor: const Color(0xFF17131D),
-          foregroundColor: Colors.white,
-          elevation: 0,
-          title: const Text(
-            'افزودن به داستان',
-            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
-          ),
-          leading: IconButton(
-            icon: const Icon(Icons.arrow_back),
-            onPressed: () => Navigator.pop(context),
-          ),
-          actions: [
-            IconButton(
-              tooltip: 'تنظیمات استوری',
-              onPressed: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => const StorySettingsPage(),
-                  ),
-                );
-              },
-              icon: const Icon(Icons.settings_outlined),
-            ),
-          ],
-        ),
-        body: SafeArea(
-          child: Column(
-            children: [
-              Expanded(
-                child: selectedFile == null
-                    ? Center(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Container(
-                              width: 145,
-                              height: 145,
-                              decoration: BoxDecoration(
-                                color: iranaPurple.withOpacity(0.22),
-                                shape: BoxShape.circle,
-                              ),
-                              child: const Icon(
-                                Icons.add_photo_alternate_outlined,
-                                color: Colors.white,
-                                size: 75,
-                              ),
-                            ),
-                            const SizedBox(height: 20),
-                            const Text(
-                              'داستان جدید خود را بساز',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 20,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            const SizedBox(height: 9),
-                            const Text(
-                              'یک عکس یا ویدئو انتخاب کن',
-                              style: TextStyle(color: Colors.white70),
-                            ),
-                          ],
-                        ),
-                      )
-                    : Padding(
-                        padding: const EdgeInsets.all(12),
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(18),
-                          child: selectedVideo
-                              ? Container(
-                                  width: double.infinity,
-                                  color: Colors.black,
-                                  child: const Column(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      Icon(
-                                        Icons.play_circle_fill,
-                                        color: Colors.white,
-                                        size: 90,
-                                      ),
-                                      SizedBox(height: 10),
-                                      Text(
-                                        'ویدئوی انتخاب‌شده',
-                                        style: TextStyle(color: Colors.white),
-                                      ),
-                                    ],
-                                  ),
-                                )
-                              : Image.file(
-                                  File(selectedFile!.path),
-                                  width: double.infinity,
-                                  fit: BoxFit.contain,
-                                ),
-                        ),
-                      ),
-              ),
-              Container(
-                padding: const EdgeInsets.fromLTRB(12, 12, 12, 18),
-                decoration: const BoxDecoration(
-                  color: Color(0xFF24202B),
-                  borderRadius: BorderRadius.vertical(
-                    top: Radius.circular(22),
-                  ),
-                ),
-                child: Column(
-                  children: [
-                    if (selectedFile == null) ...[
-                      const Align(
-                        alignment: Alignment.centerRight,
-                        child: Text(
-                          'ساخت داستان',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                    ],
-                    SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: Row(
-                        children: [
-                          actionItem(
-                            icon: Icons.live_tv_rounded,
-                            title: 'پخش زنده',
-                            color: Colors.redAccent,
-                            onTap: () => Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => const IranaLivePage(),
-                              ),
-                            ),
-                          ),
-                          actionItem(
-                            icon: Icons.camera_alt_outlined,
-                            title: 'دوربین',
-                            onTap: takePhoto,
-                          ),
-                          actionItem(
-                            icon: Icons.photo_library_outlined,
-                            title: 'گالری',
-                            onTap: chooseGallery,
-                          ),
-                          actionItem(
-                            icon: Icons.music_note,
-                            title: 'موسیقی',
-                            onTap: () => showComingSoon('موسیقی'),
-                            color: iranaPink,
-                          ),
-                          actionItem(
-                            icon: Icons.grid_view_rounded,
-                            title: 'کلاژ',
-                            onTap: () => showComingSoon('کلاژ'),
-                          ),
-                          actionItem(
-                            icon: Icons.dashboard_outlined,
-                            title: 'قالب‌ها',
-                            onTap: () => showComingSoon('قالب‌ها'),
-                            color: iranaGold,
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    if (selectedFile == null)
-                      SizedBox(
-                        width: double.infinity,
-                        child: OutlinedButton.icon(
-                          onPressed: recordVideo,
-                          icon: const Icon(Icons.videocam_outlined),
-                          label: const Text('ضبط ویدئو با دوربین'),
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: Colors.white,
-                            side: const BorderSide(color: Colors.white38),
-                            padding: const EdgeInsets.all(13),
-                          ),
-                        ),
-                      )
-                    else ...[
-                      Row(
-                        children: [
-                          Expanded(
-                            child: OutlinedButton(
-                              onPressed: () {
-                                setState(() {
-                                  selectedFile = null;
-                                  selectedVideo = false;
-                                });
-                              },
-                              style: OutlinedButton.styleFrom(
-                                foregroundColor: Colors.white,
-                                side: const BorderSide(color: Colors.white38),
-                                padding: const EdgeInsets.all(14),
-                              ),
-                              child: const Text('انتخاب مجدد'),
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: ElevatedButton.icon(
-                              onPressed: publishing ? null : publishStory,
-                              icon: const Icon(Icons.send),
-                              label: Text(
-                                publishing
-                                    ? 'در حال انتشار...'
-                                    : 'انتشار استوری',
-                              ),
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: iranaPurple,
-                                foregroundColor: Colors.white,
-                                padding: const EdgeInsets.all(14),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
+  Widget build(BuildContext context) => Directionality(
+    textDirection:TextDirection.rtl,
+    child:Scaffold(
+      backgroundColor:const Color(0xFF17131D),
+      appBar:AppBar(backgroundColor:const Color(0xFF17131D),foregroundColor:Colors.white,elevation:0,
+        title:const Text('ساخت داستان',style:TextStyle(fontWeight:FontWeight.bold,fontSize:18)),
+        leading:IconButton(icon:const Icon(Icons.close_rounded),onPressed:()=>Navigator.pop(context)),
+        actions:[IconButton(tooltip:'تنظیمات استوری',onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const StorySettingsPage())),icon:const Icon(Icons.settings_outlined))],
       ),
-    );
-  }
+      body:SafeArea(child:Column(children:[
+        Expanded(child:Row(children:[
+          Expanded(child:Padding(padding:const EdgeInsets.fromLTRB(10,5,3,8),child:ClipRRect(borderRadius:BorderRadius.circular(22),child:preview()))),
+          Container(width:68,margin:const EdgeInsets.fromLTRB(0,8,5,8),
+            decoration:BoxDecoration(color:const Color(0xFF292331),borderRadius:BorderRadius.circular(20)),
+            child:SingleChildScrollView(child:Column(children:[
+              const SizedBox(height:5),
+              tool(Icons.auto_awesome,'افکت',showFilters,color:iranaPink),
+              tool(Icons.dashboard_customize_outlined,'قالب',showTemplates,color:iranaGold),
+              tool(Icons.emoji_emotions_outlined,'استیکر',showStickers,color:const Color(0xFFBDA1FF)),
+              tool(Icons.text_fields_rounded,'متن',addText),
+              tool(Icons.photo_library_outlined,'گالری',()=>pick()),
+              tool(Icons.camera_alt_outlined,'دوربین',()=>pick(source:ImageSource.camera)),
+              tool(Icons.music_note_rounded,'موسیقی',()=>message('افزودن موسیقی در نسخه فعلی پشتیبانی نمی‌شود')),
+              tool(Icons.live_tv_rounded,'لایو',()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const IranaLivePage())),color:Colors.redAccent),
+              const SizedBox(height:5),
+            ]))),
+        ])),
+        Container(padding:const EdgeInsets.fromLTRB(16,9,16,14),decoration:const BoxDecoration(color:Color(0xFF24202B),borderRadius:BorderRadius.vertical(top:Radius.circular(23))),
+          child:Column(mainAxisSize:MainAxisSize.min,children:[
+            Row(mainAxisAlignment:MainAxisAlignment.center,children:[
+              TextButton.icon(onPressed:()=>pick(),icon:const Icon(Icons.photo_library_outlined),label:const Text('انتخاب از گالری')),
+              const SizedBox(width:12),
+              TextButton.icon(onPressed:()=>pick(source:ImageSource.camera,video:true),icon:const Icon(Icons.videocam_outlined),label:const Text('ضبط ویدئو')),
+            ]),
+            if(selectedFile!=null) Row(children:[
+              Expanded(child:OutlinedButton(onPressed:publishing?null:()=>setState((){
+                selectedFile=null;selectedVideo=false;filterIndex=0;templateIndex=0;overlayText='';stickers.clear();
+              }),style:OutlinedButton.styleFrom(foregroundColor:Colors.white,side:const BorderSide(color:Colors.white38)),child:const Text('انتخاب مجدد'))),
+              const SizedBox(width:10),
+              Expanded(child:ElevatedButton.icon(onPressed:publishing?null:publishStory,icon:const Icon(Icons.send_rounded),
+                label:Text(publishing?'در حال انتشار...':'انتشار استوری'),style:ElevatedButton.styleFrom(backgroundColor:iranaPurple,foregroundColor:Colors.white))),
+            ]) else const Text('افکت، قالب، متن و استیکر را از نوار کناری انتخاب کن',style:TextStyle(color:Colors.white60,fontSize:11)),
+          ]),
+        ),
+      ])),
+    ),
+  );
 }
 
 // ---------------- STORY SETTINGS ----------------
