@@ -51,13 +51,13 @@ jobs:
               lines = path.read_text().splitlines()
               changed = []
               for i, line in enumerate(lines):
-                  if "compileSdk" in line and re.search(r"\\b33\\b", line):
-                      lines[i] = re.sub(r"\\b33\\b", "34", line, count=1)
+                  if "compileSdk" in line and re.search(r"\b33\b", line):
+                      lines[i] = re.sub(r"\b33\b", "34", line, count=1)
                       changed.append((i + 1, lines[i]))
-              path.write_text("\\n".join(lines) + "\\n")
+              path.write_text("\n".join(lines) + "\n")
               print(f"Patched {path}: {changed}")
               remaining = [(i + 1, line) for i, line in enumerate(lines)
-                           if "compileSdk" in line and re.search(r"\\b33\\b", line)]
+                           if "compileSdk" in line and re.search(r"\b33\b", line)]
               if remaining:
                   raise SystemExit(f"compileSdk still references 33: {remaining}")
           PY
