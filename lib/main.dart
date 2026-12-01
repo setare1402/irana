@@ -6107,6 +6107,13 @@ Future<String?> _showCitySearchDialog(BuildContext context, String currentCity) 
   final alleyController = TextEditingController();
   final plaqueController = TextEditingController();
   final unitController = TextEditingController();
+  final savedPrefs = await SharedPreferences.getInstance();
+  provinceController.text = savedPrefs.getString('irana_market_province') ?? '';
+  neighborhoodController.text = savedPrefs.getString('irana_market_neighborhood') ?? '';
+  streetController.text = savedPrefs.getString('irana_market_street') ?? '';
+  alleyController.text = savedPrefs.getString('irana_market_alley') ?? '';
+  plaqueController.text = savedPrefs.getString('irana_market_plaque') ?? '';
+  unitController.text = savedPrefs.getString('irana_market_unit') ?? '';
   var usedGps = false;
 
   return showDialog<String>(
