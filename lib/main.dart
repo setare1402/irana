@@ -6366,7 +6366,7 @@ class _OnlineShopCategoryPageState extends State<_OnlineShopCategoryPage> {
   @override
   Widget build(BuildContext context) {
     final category = widget.category;
-    final items = _OnlineShopCategoryPage.subcategories[category.title];
+    final items = subcategories[category.title];
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
