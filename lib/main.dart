@@ -6255,6 +6255,7 @@ Future<String?> _showCitySearchDialog(BuildContext context, String currentCity) 
   final provinceController = TextEditingController();
   final cityController = TextEditingController(text: currentCity);
   final neighborhoodController = TextEditingController();
+  var usedGps = false;
 
   return showDialog<String>(
     context: context,
@@ -6286,6 +6287,7 @@ Future<String?> _showCitySearchDialog(BuildContext context, String currentCity) 
                 TextField(
                   controller: cityController,
                   autofocus: currentCity.isEmpty,
+                  onChanged: (_) => usedGps = false,
                   decoration: const InputDecoration(
                     labelText: 'شهر *',
                     prefixIcon: Icon(Icons.search_rounded),
@@ -6303,7 +6305,10 @@ Future<String?> _showCitySearchDialog(BuildContext context, String currentCity) 
                     try {
                       final detected = await _detectCurrentCity();
                       if (detected != null && dialogContext.mounted) {
-                        setDialogState(() => cityController.text = detected);
+                        setDialogState(() {
+                          cityController.text = detected;
+                          usedGps = true;
+                        });
                       } else if (dialogContext.mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
                           const SnackBar(content: Text('موقعیت پیدا نشد؛ شهر را دستی وارد کنید.')),
@@ -6369,7 +6374,7 @@ Future<String?> _showCitySearchDialog(BuildContext context, String currentCity) 
                 await prefs.setString('irana_market_province', province);
                 await prefs.setString('irana_market_neighborhood', neighborhood);
                 await prefs.setBool('irana_market_location_confirmed', true);
-                Navigator.pop(dialogContext, city);
+                Navigator.pop(dialogContext, usedGps ? '__GPS__$city' : city);
               },
               child: const Text('ثبت موقعیت'),
             ),
