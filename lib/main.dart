@@ -6100,10 +6100,13 @@ Future<String> _loadMarketCity() async {
 }
 
 Future<String?> _showCitySearchDialog(BuildContext context, String currentCity) async {
-  final countryController = TextEditingController(text: 'ایران');
   final provinceController = TextEditingController();
   final cityController = TextEditingController(text: currentCity);
   final neighborhoodController = TextEditingController();
+  final streetController = TextEditingController();
+  final alleyController = TextEditingController();
+  final plaqueController = TextEditingController();
+  final unitController = TextEditingController();
   var usedGps = false;
 
   return showDialog<String>(
@@ -6119,18 +6122,16 @@ Future<String?> _showCitySearchDialog(BuildContext context, String currentCity) 
               mainAxisSize: MainAxisSize.min,
               children: [
                 const Text(
-                  'کشور، استان، شهر و در صورت تمایل محله خود را مشخص کنید.',
+                  'استان و شهر را مشخص کنید. اطلاعات تکمیلی آدرس اختیاری است. محدوده ارسال را فروشگاه‌ها تعیین می‌کنند.',
                   style: TextStyle(height: 1.6),
                 ),
                 const SizedBox(height: 12),
                 TextField(
-                  controller: countryController,
-                  decoration: const InputDecoration(labelText: 'کشور', border: OutlineInputBorder()),
-                ),
-                const SizedBox(height: 9),
-                TextField(
                   controller: provinceController,
-                  decoration: const InputDecoration(labelText: 'استان', border: OutlineInputBorder()),
+                  decoration: const InputDecoration(
+                    labelText: 'استان *',
+                    border: OutlineInputBorder(),
+                  ),
                 ),
                 const SizedBox(height: 9),
                 TextField(
@@ -6146,7 +6147,52 @@ Future<String?> _showCitySearchDialog(BuildContext context, String currentCity) 
                 const SizedBox(height: 9),
                 TextField(
                   controller: neighborhoodController,
-                  decoration: const InputDecoration(labelText: 'محله (اختیاری)', border: OutlineInputBorder()),
+                  decoration: const InputDecoration(
+                    labelText: 'محله (اختیاری)',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 9),
+                TextField(
+                  controller: streetController,
+                  decoration: const InputDecoration(
+                    labelText: 'خیابان (اختیاری)',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 9),
+                TextField(
+                  controller: alleyController,
+                  decoration: const InputDecoration(
+                    labelText: 'کوچه (اختیاری)',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 9),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: plaqueController,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(
+                          labelText: 'پلاک (اختیاری)',
+                          border: OutlineInputBorder(),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: TextField(
+                        controller: unitController,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(
+                          labelText: 'واحد (اختیاری)',
+                          border: OutlineInputBorder(),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 8),
                 OutlinedButton.icon(
@@ -6184,13 +6230,11 @@ Future<String?> _showCitySearchDialog(BuildContext context, String currentCity) 
             ),
             FilledButton(
               onPressed: () async {
-                final country = countryController.text.trim();
                 final province = provinceController.text.trim();
                 final city = cityController.text.trim();
-                final neighborhood = neighborhoodController.text.trim();
-                if (city.isEmpty) {
+                if (province.isEmpty || city.isEmpty) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('وارد کردن شهر الزامی است.')),
+                    const SnackBar(content: Text('وارد کردن استان و شهر الزامی است.')),
                   );
                   return;
                 }
@@ -6201,7 +6245,7 @@ Future<String?> _showCitySearchDialog(BuildContext context, String currentCity) 
                     child: AlertDialog(
                       title: const Text('تأیید تغییر مکان'),
                       content: const Text(
-                        'با تغییر مکان، فروشگاه‌ها و خدمات قابل نمایش، محدوده و هزینه ارسال و قیمت برخی کالاها ممکن است تغییر کند. قیمت‌های جدید باید پیش از پرداخت به شما نمایش داده شوند. ادامه می‌دهید؟',
+                        'با تغییر مکان، فروشگاه‌ها و خدمات قابل نمایش، محدوده و هزینه ارسال و قیمت برخی کالاها ممکن است تغییر کند. امکان ارسال هر فروشگاه بر اساس محدوده‌ای است که همان فروشگاه تعیین کرده است. قیمت‌های جدید باید پیش از پرداخت به شما نمایش داده شوند. ادامه می‌دهید؟',
                         style: TextStyle(height: 1.7),
                       ),
                       actions: [
@@ -6219,9 +6263,12 @@ Future<String?> _showCitySearchDialog(BuildContext context, String currentCity) 
                 );
                 if (confirmed != true || !dialogContext.mounted) return;
                 final prefs = await SharedPreferences.getInstance();
-                await prefs.setString('irana_market_country', country);
                 await prefs.setString('irana_market_province', province);
-                await prefs.setString('irana_market_neighborhood', neighborhood);
+                await prefs.setString('irana_market_neighborhood', neighborhoodController.text.trim());
+                await prefs.setString('irana_market_street', streetController.text.trim());
+                await prefs.setString('irana_market_alley', alleyController.text.trim());
+                await prefs.setString('irana_market_plaque', plaqueController.text.trim());
+                await prefs.setString('irana_market_unit', unitController.text.trim());
                 await prefs.setBool('irana_market_location_confirmed', true);
                 Navigator.pop(dialogContext, usedGps ? '__GPS__$city' : city);
               },
