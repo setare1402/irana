@@ -5875,17 +5875,26 @@ class _OnlineShopPageState extends State<OnlineShopPage> {
         selectedCity = city;
         loadingCity = false;
       });
+      final prefs = await SharedPreferences.getInstance();
+      final locationConfirmed = prefs.getBool('irana_market_location_confirmed') ?? false;
+      if (!locationConfirmed && mounted) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _selectCity(firstTime: true);
+        });
+      }
     } catch (_) {
       if (mounted) setState(() => loadingCity = false);
     }
   }
 
-  Future<void> _selectCity() async {
+  Future<void> _selectCity({bool firstTime = false}) async {
     final result = await _showCitySearchDialog(context, selectedCity);
     if (result == null || !mounted) return;
     final isGps = result.startsWith('__GPS__');
     final city = isGps ? result.substring(7) : result;
     await _saveMarketCity(city, manual: !isGps);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('irana_market_location_confirmed', true);
     if (mounted) setState(() => selectedCity = city);
   }
 
@@ -6242,53 +6251,131 @@ Future<String> _loadMarketCity() async {
 }
 
 Future<String?> _showCitySearchDialog(BuildContext context, String currentCity) async {
-  final controller = TextEditingController(text: currentCity);
+  final countryController = TextEditingController(text: 'ایران');
+  final provinceController = TextEditingController();
+  final cityController = TextEditingController(text: currentCity);
+  final neighborhoodController = TextEditingController();
+
   return showDialog<String>(
     context: context,
-    builder: (dialogContext) => AlertDialog(
-      title: const Text('انتخاب شهر'),
-      content: TextField(
-        controller: controller,
-        autofocus: true,
-        textDirection: TextDirection.rtl,
-        decoration: const InputDecoration(
-          hintText: 'شهر خود را انتخاب کنید',
-          prefixIcon: Icon(Icons.search_rounded),
-          border: OutlineInputBorder(),
+    barrierDismissible: false,
+    builder: (dialogContext) => Directionality(
+      textDirection: TextDirection.rtl,
+      child: StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          title: const Text('انتخاب موقعیت مکانی'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text(
+                  'کشور، استان، شهر و در صورت تمایل محله خود را مشخص کنید.',
+                  style: TextStyle(height: 1.6),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: countryController,
+                  decoration: const InputDecoration(labelText: 'کشور', border: OutlineInputBorder()),
+                ),
+                const SizedBox(height: 9),
+                TextField(
+                  controller: provinceController,
+                  decoration: const InputDecoration(labelText: 'استان', border: OutlineInputBorder()),
+                ),
+                const SizedBox(height: 9),
+                TextField(
+                  controller: cityController,
+                  autofocus: currentCity.isEmpty,
+                  decoration: const InputDecoration(
+                    labelText: 'شهر *',
+                    prefixIcon: Icon(Icons.search_rounded),
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 9),
+                TextField(
+                  controller: neighborhoodController,
+                  decoration: const InputDecoration(labelText: 'محله (اختیاری)', border: OutlineInputBorder()),
+                ),
+                const SizedBox(height: 8),
+                OutlinedButton.icon(
+                  onPressed: () async {
+                    try {
+                      final detected = await _detectCurrentCity();
+                      if (detected != null && dialogContext.mounted) {
+                        setDialogState(() => cityController.text = detected);
+                      } else if (dialogContext.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('موقعیت پیدا نشد؛ شهر را دستی وارد کنید.')),
+                        );
+                      }
+                    } catch (_) {
+                      if (dialogContext.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('دسترسی به موقعیت ممکن نشد.')),
+                        );
+                      }
+                    }
+                  },
+                  icon: const Icon(Icons.my_location_rounded),
+                  label: const Text('تشخیص شهر با GPS'),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('انصراف'),
+            ),
+            FilledButton(
+              onPressed: () async {
+                final country = countryController.text.trim();
+                final province = provinceController.text.trim();
+                final city = cityController.text.trim();
+                final neighborhood = neighborhoodController.text.trim();
+                if (city.isEmpty) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('وارد کردن شهر الزامی است.')),
+                  );
+                  return;
+                }
+                final confirmed = await showDialog<bool>(
+                  context: dialogContext,
+                  builder: (warningContext) => Directionality(
+                    textDirection: TextDirection.rtl,
+                    child: AlertDialog(
+                      title: const Text('تأیید تغییر مکان'),
+                      content: const Text(
+                        'با تغییر مکان، فروشگاه‌ها و خدمات قابل نمایش، محدوده و هزینه ارسال و قیمت برخی کالاها ممکن است تغییر کند. قیمت‌های جدید باید پیش از پرداخت به شما نمایش داده شوند. ادامه می‌دهید؟',
+                        style: TextStyle(height: 1.7),
+                      ),
+                      actions: [
+                        TextButton(
+                          onPressed: () => Navigator.pop(warningContext, false),
+                          child: const Text('بازگشت'),
+                        ),
+                        FilledButton(
+                          onPressed: () => Navigator.pop(warningContext, true),
+                          child: const Text('تأیید مکان'),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+                if (confirmed != true || !dialogContext.mounted) return;
+                final prefs = await SharedPreferences.getInstance();
+                await prefs.setString('irana_market_country', country);
+                await prefs.setString('irana_market_province', province);
+                await prefs.setString('irana_market_neighborhood', neighborhood);
+                await prefs.setBool('irana_market_location_confirmed', true);
+                Navigator.pop(dialogContext, city);
+              },
+              child: const Text('ثبت موقعیت'),
+            ),
+          ],
         ),
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(dialogContext),
-          child: const Text('انصراف'),
-        ),
-        TextButton.icon(
-          onPressed: () async {
-            try {
-              final city = await _detectCurrentCity();
-              if (!dialogContext.mounted) return;
-              Navigator.pop(
-                dialogContext,
-                city == null ? null : '__GPS__$city',
-              );
-            } catch (_) {
-              if (!dialogContext.mounted) return;
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('تشخیص موقعیت ممکن نشد؛ شهر را دستی انتخاب کنید.')),
-              );
-            }
-          },
-          icon: const Icon(Icons.my_location_rounded),
-          label: const Text('موقعیت فعلی من'),
-        ),
-        FilledButton(
-          onPressed: () {
-            final city = controller.text.trim();
-            Navigator.pop(dialogContext, city.isEmpty ? null : city);
-          },
-          child: const Text('انتخاب شهر'),
-        ),
-      ],
     ),
   );
 }
