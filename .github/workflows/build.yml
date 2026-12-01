@@ -54,6 +54,10 @@ jobs:
           cat > "$HOME/.gradle/init.gradle" <<'EOF'
           gradle.projectsEvaluated {
               allprojects {
+                  def androidExtension = extensions.findByName("android")
+                  if (androidExtension != null && plugins.hasPlugin("com.android.library")) {
+                      androidExtension.compileSdkVersion(34)
+                  }
                   tasks.matching { it.name == 'lintVitalAnalyzeRelease' }.configureEach {
                       enabled = false
                   }
