@@ -10,6 +10,7 @@ const _permissionGroups = <String, List<String>>{
   'تبلیغات و امکانات برنامه': ['مدیریت تبلیغات داخل ایرانا','مدیریت امکانات ویژه و اشتراک‌ها','تنظیم نمایش بخش‌های برنامه'],
   'آمار و گزارش‌های برنامه': ['مشاهده آمار کاربران','مشاهده آمار فعالیت و بازدید','دریافت گزارش‌های مدیریتی'],
   'تنظیمات و امنیت برنامه': ['مدیریت تنظیمات عمومی ایرانا','مدیریت زبان‌ها و ظاهر برنامه','مشاهده گزارش‌های امنیتی','مدیریت تنظیمات اطلاع‌رسانی'],
+  'مدیریت مدیران فروشگاه‌ها': ['مشاهده فهرست مدیران فروشگاه‌ها','افزودن و تعریف مدیر فروشگاه جدید','ویرایش اطلاعات مدیران فروشگاه','تعیین و تغییر سطح دسترسی مدیر فروشگاه','فعال یا غیرفعال‌کردن مدیر فروشگاه','حذف مدیر فروشگاه'],
 };
 
 class IranaAdminAccessPage extends StatefulWidget {
@@ -338,7 +339,7 @@ class _IranaAdminAccessPageState extends State<IranaAdminAccessPage> {
               Text(_admins.length.toString()+' مدیر',style:TextStyle(color:colors.secondary)),
             ]),
             const SizedBox(height:8),
-            const Text('این فهرست فقط برای مدیران مرکزی اپلیکیشن ایراناست؛ مدیر فروشگاه و خدمات‌کار در بخش‌های مستقل خود تعریف می‌شوند.',style:TextStyle(fontSize:12)),
+            const Text('این فهرست برای مدیران مرکزی اپلیکیشن ایراناست. مدیر کل هنگام تعریف هر مدیر می‌تواند جداگانه اجازه مشاهده، افزودن، ویرایش، تغییر دسترسی، فعال‌سازی یا حذف مدیران فروشگاه‌ها را بدهد.',style:TextStyle(fontSize:12)),
             const SizedBox(height:12),
             DropdownButtonFormField<int>(
               value:_selectedAdmin,
@@ -371,7 +372,7 @@ class _IranaAdminAccessPageState extends State<IranaAdminAccessPage> {
                     Text('${_storeManagers.length} مدیر'),
                   ]),
                   const SizedBox(height: 6),
-                  const Text('هر مدیر به یک شناسه فروشگاه متصل است و نباید بتواند اطلاعات، سفارش‌ها یا پیام‌های فروشگاه دیگر را ببیند.', style: TextStyle(fontSize: 12)),
+                  const Text('مدیران ایرانا فقط در صورتی می‌توانند این بخش را مدیریت کنند که مدیر کل، مجوزهای مربوط را برایشان فعال کرده باشد. هر مدیر فروشگاه نیز فقط به فروشگاه متصل به شناسه خودش دسترسی دارد.', style: TextStyle(fontSize: 12)),
                   const SizedBox(height: 8),
                   Align(
                     alignment: Alignment.centerLeft,
