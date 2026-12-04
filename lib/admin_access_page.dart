@@ -20,7 +20,9 @@ class IranaAdminAccessPage extends StatefulWidget {
 
 class _IranaAdminAccessPageState extends State<IranaAdminAccessPage> {
   static const _storageKey = 'irana_admin_access_v1';
+  static const _storeManagersKey = 'irana_store_managers_v1';
   final List<Map<String, dynamic>> _admins = [];
+  final List<Map<String, dynamic>> _storeManagers = [];
   final Map<String, List<String>> _customPermissions = {};
   int _selectedAdmin = 0;
   bool _loading = true;
@@ -36,6 +38,13 @@ class _IranaAdminAccessPageState extends State<IranaAdminAccessPage> {
   Future<void> _load() async {
     final prefs = await SharedPreferences.getInstance();
     final raw = prefs.getString(_storageKey);
+    final storeManagersRaw = prefs.getString(_storeManagersKey);
+    if (storeManagersRaw != null) {
+      try {
+        final records = jsonDecode(storeManagersRaw) as List;
+        _storeManagers.addAll(records.map((item) => Map<String, dynamic>.from(item as Map)));
+      } catch (_) { _storeManagers.clear(); }
+    }
     if (raw != null) {
       try {
         final data = jsonDecode(raw) as Map<String, dynamic>;
@@ -59,6 +68,7 @@ class _IranaAdminAccessPageState extends State<IranaAdminAccessPage> {
   Future<void> _save() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_storageKey, jsonEncode({'admins':_admins,'custom':_customPermissions}));
+    await prefs.setString(_storeManagersKey, jsonEncode(_storeManagers));
   }
 
   Future<void> _addAdmin() async {
@@ -119,6 +129,124 @@ class _IranaAdminAccessPageState extends State<IranaAdminAccessPage> {
       _admins.add({'name':result['name'],'role':result['role'],'enabled':true,'permissions':List<String>.from(result['permissions'] as List)});
       _selectedAdmin=_admins.length-1;
     });
+    await _save();
+  }
+
+  Future<void> _addStoreManager() async {
+    final name = TextEditingController();
+    final phone = TextEditingController();
+    final storeName = TextEditingController();
+    final storeId = TextEditingController();
+    final selected = <String>{
+      'مشاهده سفارش‌های فروشگاه',
+      'مدیریت موجودی و کالاهای فروشگاه',
+    };
+    const storePermissions = <String>[
+      'مشاهده سفارش‌های فروشگاه',
+      'تغییر وضعیت سفارش‌های فروشگاه',
+      'مدیریت موجودی و کالاهای فروشگاه',
+      'ویرایش اطلاعات و قیمت کالاهای فروشگاه',
+      'مشاهده پیام‌های مربوط به سفارش‌های فروشگاه',
+      'مدیریت هماهنگی ارسال و تحویل فروشگاه',
+      'مشاهده گزارش فروش همین فروشگاه',
+    ];
+    final result = await showDialog<Map<String, dynamic>>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, refreshDialog) => Directionality(
+          textDirection: TextDirection.rtl,
+          child: AlertDialog(
+            title: const Text('افزودن مدیر فروشگاه جدید'),
+            content: SizedBox(
+              width: double.maxFinite,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Text('این مدیر فقط به یک فروشگاه مشخص متصل می‌شود و مجوزهایش فقط در محدوده همان فروشگاه اعتبار دارند.'),
+                    const SizedBox(height: 10),
+                    TextField(controller: name, decoration: const InputDecoration(labelText: 'نام و نام خانوادگی مدیر فروشگاه')),
+                    TextField(controller: phone, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'شماره تماس یا شناسه حساب')),
+                    const Divider(height: 22),
+                    TextField(controller: storeName, decoration: const InputDecoration(labelText: 'نام فروشگاه')),
+                    TextField(controller: storeId, decoration: const InputDecoration(labelText: 'شناسه اختصاصی فروشگاه')),
+                    const Divider(height: 22),
+                    const Align(alignment: Alignment.centerRight, child: Text('سطح دسترسی در همین فروشگاه', style: TextStyle(fontWeight: FontWeight.bold))),
+                    ...storePermissions.map((permission) => CheckboxListTile(
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                      value: selected.contains(permission),
+                      title: Text(permission, style: const TextStyle(fontSize: 13)),
+                      onChanged: (value) => refreshDialog(() {
+                        if (value == true) { selected.add(permission); } else { selected.remove(permission); }
+                      }),
+                    )),
+                  ],
+                ),
+              ),
+            ),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('انصراف')),
+              FilledButton(
+                onPressed: () {
+                  if ([name.text, phone.text, storeName.text, storeId.text].any((value) => value.trim().isEmpty)) {
+                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('اطلاعات مدیر و فروشگاه را کامل وارد کن')));
+                    return;
+                  }
+                  Navigator.pop(dialogContext, {
+                    'name': name.text.trim(),
+                    'phone': phone.text.trim(),
+                    'storeName': storeName.text.trim(),
+                    'storeId': storeId.text.trim(),
+                    'permissions': selected.toList(),
+                  });
+                },
+                child: const Text('ثبت مدیر فروشگاه'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    name.dispose(); phone.dispose(); storeName.dispose(); storeId.dispose();
+    if (result == null) return;
+    if (_storeManagers.any((item) => item['storeId'] == result['storeId'] && item['phone'] == result['phone'])) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('این مدیر برای این فروشگاه قبلاً ثبت شده است')));
+      return;
+    }
+    setState(() {
+      _storeManagers.add({
+        ...result,
+        'enabled': true,
+        'scope': 'single_store',
+      });
+    });
+    await _save();
+  }
+
+  Future<void> _toggleStoreManager(int index, bool enabled) async {
+    setState(() => _storeManagers[index]['enabled'] = enabled);
+    await _save();
+  }
+
+  Future<void> _removeStoreManager(int index) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: AlertDialog(
+          title: const Text('حذف مدیر فروشگاه'),
+          content: Text('دسترسی مدیر «${_storeManagers[index]['name']}» از فروشگاه «${_storeManagers[index]['storeName']}» حذف شود؟'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('انصراف')),
+            FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('حذف')),
+          ],
+        ),
+      ),
+    );
+    if (confirmed != true) return;
+    setState(() => _storeManagers.removeAt(index));
     await _save();
   }
 
@@ -196,8 +324,9 @@ class _IranaAdminAccessPageState extends State<IranaAdminAccessPage> {
     return Directionality(
       textDirection:TextDirection.rtl,
       child:Scaffold(
-        appBar:AppBar(title:const Text('مدیران برنامه ایرانا'),actions:[
-          IconButton(tooltip:'افزودن مدیر برنامه',onPressed:_addAdmin,icon:const Icon(Icons.person_add_alt_1)),
+        appBar:AppBar(title:const Text('مدیریت دسترسی‌ها'),actions:[
+          IconButton(tooltip:'افزودن مدیر برنامه ایرانا',onPressed:_addAdmin,icon:const Icon(Icons.admin_panel_settings)),
+          IconButton(tooltip:'افزودن مدیر فروشگاه',onPressed:_addStoreManager,icon:const Icon(Icons.storefront)),
         ]),
         floatingActionButton:FloatingActionButton.extended(onPressed:_addPermission,icon:const Icon(Icons.add),label:const Text('افزودن دسترسی')),
         body:ListView(padding:const EdgeInsets.fromLTRB(14,8,14,100),children:[
@@ -228,6 +357,60 @@ class _IranaAdminAccessPageState extends State<IranaAdminAccessPage> {
             ]),
             Text('دسترسی‌های فعال: '+active.length.toString(),style:TextStyle(color:colors.primary,fontWeight:FontWeight.w700)),
           ]))),
+          const SizedBox(height:14),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(children: [
+                    const Icon(Icons.storefront),
+                    const SizedBox(width: 8),
+                    const Expanded(child: Text('مدیران فروشگاه‌ها', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16))),
+                    Text('${_storeManagers.length} مدیر'),
+                  ]),
+                  const SizedBox(height: 6),
+                  const Text('هر مدیر به یک شناسه فروشگاه متصل است و نباید بتواند اطلاعات، سفارش‌ها یا پیام‌های فروشگاه دیگر را ببیند.', style: TextStyle(fontSize: 12)),
+                  const SizedBox(height: 8),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: OutlinedButton.icon(
+                      onPressed: _addStoreManager,
+                      icon: const Icon(Icons.person_add_alt_1),
+                      label: const Text('افزودن مدیر فروشگاه جدید'),
+                    ),
+                  ),
+                  if (_storeManagers.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 12),
+                      child: Text('هنوز مدیری برای فروشگاه‌ها تعریف نشده است.', textAlign: TextAlign.center),
+                    ),
+                  ..._storeManagers.asMap().entries.map((entry) {
+                    final index = entry.key;
+                    final manager = entry.value;
+                    return ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: const CircleAvatar(child: Icon(Icons.store)),
+                      title: Text(manager['name'].toString()),
+                      subtitle: Text('${manager['storeName']} • شناسه: ${manager['storeId']}\n${manager['phone']} • ${(manager['permissions'] as List? ?? []).length} دسترسی'),
+                      isThreeLine: true,
+                      trailing: PopupMenuButton<String>(
+                        onSelected: (value) {
+                          if (value == 'toggle') _toggleStoreManager(index, manager['enabled'] != true);
+                          if (value == 'delete') _removeStoreManager(index);
+                        },
+                        itemBuilder: (context) => [
+                          PopupMenuItem(value: 'toggle', child: Text(manager['enabled'] == true ? 'غیرفعال‌کردن' : 'فعال‌کردن')),
+                          const PopupMenuItem(value: 'delete', child: Text('حذف مدیر')),
+                        ],
+                      ),
+                    );
+                  }),
+                ],
+              ),
+            ),
+          ),
           const SizedBox(height:10),
           Container(
             padding:const EdgeInsets.all(12),
