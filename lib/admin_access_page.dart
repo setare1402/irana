@@ -65,6 +65,7 @@ class _IranaAdminAccessPageState extends State<IranaAdminAccessPage> {
     final name = TextEditingController();
     final role = TextEditingController();
     final selected = <String>{};
+    final availableGroups = <String, List<String>>{..._permissionGroups, ..._customPermissions};
     final result = await showDialog<Map<String, dynamic>>(context: context, builder: (dialogContext) => StatefulBuilder(
       builder: (dialogContext, refreshDialog) => Directionality(
         textDirection: TextDirection.rtl,
@@ -82,7 +83,7 @@ class _IranaAdminAccessPageState extends State<IranaAdminAccessPage> {
               const Divider(height: 22),
               const Align(alignment: Alignment.centerRight, child: Text('سطح دسترسی مدیر را همین‌جا مشخص کن', style: TextStyle(fontWeight: FontWeight.bold))),
               const SizedBox(height: 6),
-              Expanded(child: ListView(children: _permissionGroups.entries.map((entry) => ExpansionTile(
+              Expanded(child: ListView(children: availableGroups.entries.map((entry) => ExpansionTile(
                 tilePadding: EdgeInsets.zero,
                 title: Text(entry.key, style: const TextStyle(fontWeight: FontWeight.w600)),
                 subtitle: Text(entry.value.where(selected.contains).length.toString()+' از '+entry.value.length.toString()+' انتخاب شده'),
