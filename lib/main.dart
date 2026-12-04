@@ -1635,6 +1635,113 @@ class _IranaHomeState extends State<IranaHome> {
     showMessage('${sendingStory ? 'استوری' : 'پست'} برای @$target در فهرست محلی ثبت شد');
   }
 
+  Future<void> _showBusinessCodeDialog(String section) async {
+    final controller = TextEditingController();
+    final code = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: AlertDialog(
+          title: Text('ورود به $section'),
+          content: TextField(
+            controller: controller,
+            autofocus: true,
+            obscureText: true,
+            keyboardType: TextInputType.number,
+            decoration: const InputDecoration(
+              labelText: 'کد ورود',
+              prefixIcon: Icon(Icons.lock_outline_rounded),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('انصراف'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, controller.text.trim()),
+              child: const Text('ادامه'),
+            ),
+          ],
+        ),
+      ),
+    );
+    controller.dispose();
+    if (!mounted || code == null || code.isEmpty) return;
+    showMessage('اعتبارسنجی کد $section پس از اتصال سرور فعال می‌شود');
+  }
+
+  Widget _buildIranaSideMenu() {
+    final palette = Theme.of(context).colorScheme;
+    return Drawer(
+      width: MediaQuery.of(context).size.width * 0.82,
+      backgroundColor: palette.surface,
+      child: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 18, 18, 22),
+              child: Row(
+                children: [
+                  Text(
+                    'IRANA',
+                    style: TextStyle(
+                      color: palette.primary,
+                      fontSize: 25,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 1.4,
+                    ),
+                  ),
+                  const Spacer(),
+                  IconButton(
+                    tooltip: 'بستن',
+                    onPressed: () => Navigator.pop(context),
+                    icon: const Icon(Icons.close_rounded),
+                  ),
+                ],
+              ),
+            ),
+            const Divider(height: 1),
+            ListTile(
+              leading: Icon(Icons.storefront_outlined, color: palette.primary),
+              title: const Text('فروشگاه‌ها', style: TextStyle(fontWeight: FontWeight.w700)),
+              trailing: const Icon(Icons.chevron_left_rounded),
+              onTap: () {
+                Navigator.pop(context);
+                _showBusinessCodeDialog('فروشگاه‌ها');
+              },
+            ),
+            ListTile(
+              leading: Icon(Icons.home_repair_service_outlined, color: palette.primary),
+              title: const Text('خدمات', style: TextStyle(fontWeight: FontWeight.w700)),
+              trailing: const Icon(Icons.chevron_left_rounded),
+              onTap: () {
+                Navigator.pop(context);
+                _showBusinessCodeDialog('خدمات');
+              },
+            ),
+            const Spacer(),
+            Align(
+              alignment: Alignment.centerRight,
+              child: Padding(
+                padding: const EdgeInsets.only(right: 12, bottom: 12),
+                child: IconButton(
+                  tooltip: null,
+                  onPressed: () {
+                    Navigator.pop(context);
+                    _showBusinessCodeDialog('');
+                  },
+                  icon: const Icon(Icons.lock_outline_rounded, size: 23),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     if (loading) {
@@ -1649,6 +1756,8 @@ class _IranaHomeState extends State<IranaHome> {
       textDirection: TextDirection.rtl,
       child: Scaffold(
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+        drawer: _buildIranaSideMenu(),
+        drawerEnableOpenDragGesture: true,
         appBar: selectedIndex == 4
             ? null
             : AppBar(
