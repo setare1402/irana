@@ -3,14 +3,13 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 const _permissionGroups = <String, List<String>>{
-  'مدیریت کاربران': ['مشاهده کاربران','جست‌وجوی کاربران','اخطار به کاربران','مسدودسازی کاربران','رفع مسدودی کاربران','رسیدگی به اعتراض کاربران'],
-  'فروشگاه‌ها و خدمات': ['مشاهده فروشگاه‌ها','تأیید کسب‌وکارها','ویرایش اطلاعات کسب‌وکار','تعلیق کسب‌وکار','مدیریت دسته‌بندی‌ها و شهرها'],
-  'بازار و سفارش‌ها': ['مشاهده سفارش‌ها','ویرایش وضعیت سفارش','مشاهده آدرس مبدأ و مقصد','مشاهده اطلاعات تحویل','مدیریت لغو و اختلاف سفارش'],
-  'مالی و پرداخت': ['مشاهده تراکنش‌ها','مشاهده گزارش درآمد','مدیریت بازپرداخت وجه','مدیریت تسویه‌حساب','مشاهده سهم فروشنده و حمل‌کننده'],
-  'پیام‌ها و پشتیبانی': ['مشاهده پیام‌های مرتبط با سفارش','رسیدگی به درخواست پشتیبانی','مشاهده شکایت‌ها','ارسال اطلاعیه عمومی'],
-  'تبلیغات و اشتراک‌ها': ['مدیریت تبلیغات','تعیین تعرفه تبلیغات','مدیریت اشتراک‌ها و امکانات پولی'],
-  'نظارت و امنیت': ['بررسی گزارش تخلف','مدیریت محتوای گزارش‌شده','مشاهده تاریخچه اقدامات مدیران','مشاهده گزارش امنیتی'],
-  'گزارش‌ها و تنظیمات': ['مشاهده آمار کلی','دریافت گزارش‌ها','مدیریت تنظیمات عمومی'],
+  'مدیریت کاربران ایرانا': ['مشاهده و جست‌وجوی کاربران','ویرایش اطلاعات حساب کاربران','اخطار به کاربران','محدودسازی و مسدودسازی حساب','رفع مسدودی کاربران','رسیدگی به اعتراض کاربران'],
+  'محتوا و فعالیت‌های اجتماعی': ['مشاهده و مدیریت پست‌ها','مدیریت استوری‌ها و ویدئوها','مدیریت دیدگاه‌ها','مدیریت محتوای گزارش‌شده','حذف یا محدودسازی محتوای خلاف مقررات'],
+  'نظارت و رسیدگی به تخلفات': ['مشاهده گزارش‌های تخلف','رسیدگی به گزارش کاربران','مدیریت هشدارها و محدودیت‌ها','رسیدگی به درخواست تجدیدنظر','مشاهده سوابق اقدامات مدیریتی'],
+  'پیام‌رسانی و پشتیبانی ایرانا': ['رسیدگی به درخواست‌های پشتیبانی','مدیریت پیام‌های پشتیبانی','ارسال اطلاعیه عمومی','مدیریت کانال اطلاع‌رسانی ایرانا'],
+  'تبلیغات و امکانات برنامه': ['مدیریت تبلیغات داخل ایرانا','مدیریت امکانات ویژه و اشتراک‌ها','تنظیم نمایش بخش‌های برنامه'],
+  'آمار و گزارش‌های برنامه': ['مشاهده آمار کاربران','مشاهده آمار فعالیت و بازدید','دریافت گزارش‌های مدیریتی'],
+  'تنظیمات و امنیت برنامه': ['مدیریت تنظیمات عمومی ایرانا','مدیریت زبان‌ها و ظاهر برنامه','مشاهده گزارش‌های امنیتی','مدیریت تنظیمات اطلاع‌رسانی'],
 };
 
 class IranaAdminAccessPage extends StatefulWidget {
@@ -41,14 +40,17 @@ class _IranaAdminAccessPageState extends State<IranaAdminAccessPage> {
       try {
         final data = jsonDecode(raw) as Map<String, dynamic>;
         for (final item in (data['admins'] as List? ?? const [])) {
-          _admins.add(Map<String, dynamic>.from(item as Map));
+          final admin = Map<String, dynamic>.from(item as Map);
+          final oldPermissions = List<String>.from(admin['permissions'] as List? ?? []);
+          admin['permissions'] = oldPermissions.where(_allPermissions.contains).toList();
+          _admins.add(admin);
         }
         final custom = Map<String, dynamic>.from(data['custom'] as Map? ?? {});
         custom.forEach((key, value) { _customPermissions[key] = List<String>.from(value as List); });
       } catch (_) { _admins.clear(); _customPermissions.clear(); }
     }
     if (_admins.isEmpty) {
-      _admins.add({'name':'مدیر نمونه','role':'مدیر پشتیبانی','enabled':true,'permissions':['مشاهده کاربران','رسیدگی به درخواست پشتیبانی']});
+      _admins.add({'name':'مدیر نمونه','role':'مدیر پشتیبانی برنامه','enabled':true,'permissions':['رسیدگی به درخواست‌های پشتیبانی','مدیریت پیام‌های پشتیبانی']});
     }
     if (mounted) setState(() => _loading = false);
     await _save();
@@ -62,28 +64,58 @@ class _IranaAdminAccessPageState extends State<IranaAdminAccessPage> {
   Future<void> _addAdmin() async {
     final name = TextEditingController();
     final role = TextEditingController();
-    final result = await showDialog<List<String>>(context: context, builder: (context) => Directionality(
-      textDirection: TextDirection.rtl,
-      child: AlertDialog(
-        title: const Text('افزودن مدیر جدید'),
-        content: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextField(controller: name, decoration: const InputDecoration(labelText:'نام مدیر')),
-          const SizedBox(height:10),
-          TextField(controller: role, decoration: const InputDecoration(labelText:'سمت یا واحد')),
-        ]),
-        actions: [
-          TextButton(onPressed:()=>Navigator.pop(context), child:const Text('انصراف')),
-          FilledButton(onPressed:(){
-            if(name.text.trim().isEmpty || role.text.trim().isEmpty) return;
-            Navigator.pop(context,[name.text.trim(),role.text.trim()]);
-          }, child:const Text('ایجاد مدیر')),
-        ],
+    final selected = <String>{};
+    final result = await showDialog<Map<String, dynamic>>(context: context, builder: (dialogContext) => StatefulBuilder(
+      builder: (dialogContext, refreshDialog) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: AlertDialog(
+          title: const Text('تعریف مدیر برنامه ایرانا'),
+          content: SizedBox(
+            width: double.maxFinite,
+            height: MediaQuery.of(dialogContext).size.height * 0.62,
+            child: Column(children: [
+              const Text('این مدیر برای مدیریت کلی اپلیکیشن ایرانا تعریف می‌شود؛ حساب فروشگاه‌ها و خدمات‌کاران در این بخش ساخته نمی‌شود.'),
+              const SizedBox(height: 10),
+              TextField(controller: name, decoration: const InputDecoration(labelText:'نام و نام خانوادگی مدیر')),
+              const SizedBox(height: 8),
+              TextField(controller: role, decoration: const InputDecoration(labelText:'عنوان مسئولیت در ایرانا')),
+              const Divider(height: 22),
+              const Align(alignment: Alignment.centerRight, child: Text('سطح دسترسی مدیر را همین‌جا مشخص کن', style: TextStyle(fontWeight: FontWeight.bold))),
+              const SizedBox(height: 6),
+              Expanded(child: ListView(children: _permissionGroups.entries.map((entry) => ExpansionTile(
+                tilePadding: EdgeInsets.zero,
+                title: Text(entry.key, style: const TextStyle(fontWeight: FontWeight.w600)),
+                subtitle: Text(entry.value.where(selected.contains).length.toString()+' از '+entry.value.length.toString()+' انتخاب شده'),
+                children: entry.value.map((permission) => CheckboxListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  value: selected.contains(permission),
+                  title: Text(permission, style: const TextStyle(fontSize: 13)),
+                  onChanged: (value) => refreshDialog(() {
+                    if (value == true) { selected.add(permission); } else { selected.remove(permission); }
+                  }),
+                )).toList(),
+              )).toList())),
+              Align(alignment: Alignment.centerRight, child: Text('دسترسی انتخاب‌شده: '+selected.length.toString(), style: const TextStyle(fontWeight: FontWeight.bold))),
+            ]),
+          ),
+          actions: [
+            TextButton(onPressed:()=>Navigator.pop(dialogContext), child:const Text('انصراف')),
+            FilledButton(onPressed:(){
+              if(name.text.trim().isEmpty || role.text.trim().isEmpty) {
+                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('نام مدیر و عنوان مسئولیت را وارد کن')));
+                return;
+              }
+              Navigator.pop(dialogContext, {'name':name.text.trim(),'role':role.text.trim(),'permissions':selected.toList()});
+            }, child:const Text('ثبت مدیر و دسترسی‌ها')),
+          ],
+        ),
       ),
     ));
     name.dispose(); role.dispose();
     if(result==null) return;
     setState(() {
-      _admins.add({'name':result[0],'role':result[1],'enabled':true,'permissions':<String>[]});
+      _admins.add({'name':result['name'],'role':result['role'],'enabled':true,'permissions':List<String>.from(result['permissions'] as List)});
       _selectedAdmin=_admins.length-1;
     });
     await _save();
@@ -95,7 +127,7 @@ class _IranaAdminAccessPageState extends State<IranaAdminAccessPage> {
     final result = await showDialog<List<String>>(context:context,builder:(context)=>Directionality(
       textDirection:TextDirection.rtl,
       child:AlertDialog(
-        title:const Text('افزودن گزینه دسترسی'),
+        title:const Text('افزودن گزینه دسترسی برنامه'),
         content:Column(mainAxisSize:MainAxisSize.min,children:[
           TextField(controller:group,decoration:const InputDecoration(labelText:'نام گروه')),
           const SizedBox(height:10),
@@ -149,10 +181,7 @@ class _IranaAdminAccessPageState extends State<IranaAdminAccessPage> {
       ),
     ));
     if(confirmed!=true) return;
-    setState(() {
-      _admins.removeAt(_selectedAdmin);
-      _selectedAdmin = 0;
-    });
+    setState(() { _admins.removeAt(_selectedAdmin); _selectedAdmin=0; });
     await _save();
   }
 
@@ -166,8 +195,8 @@ class _IranaAdminAccessPageState extends State<IranaAdminAccessPage> {
     return Directionality(
       textDirection:TextDirection.rtl,
       child:Scaffold(
-        appBar:AppBar(title:const Text('مدیریت دسترسی مدیران'),actions:[
-          IconButton(tooltip:'افزودن مدیر',onPressed:_addAdmin,icon:const Icon(Icons.person_add_alt_1)),
+        appBar:AppBar(title:const Text('مدیران برنامه ایرانا'),actions:[
+          IconButton(tooltip:'افزودن مدیر برنامه',onPressed:_addAdmin,icon:const Icon(Icons.person_add_alt_1)),
         ]),
         floatingActionButton:FloatingActionButton.extended(onPressed:_addPermission,icon:const Icon(Icons.add),label:const Text('افزودن دسترسی')),
         body:ListView(padding:const EdgeInsets.fromLTRB(14,8,14,100),children:[
@@ -175,13 +204,15 @@ class _IranaAdminAccessPageState extends State<IranaAdminAccessPage> {
             Row(children:[
               Icon(Icons.admin_panel_settings,color:colors.primary,size:28),
               const SizedBox(width:8),
-              const Expanded(child:Text('فهرست مدیران',style:TextStyle(fontWeight:FontWeight.bold,fontSize:17))),
+              const Expanded(child:Text('مدیران اپلیکیشن اصلی ایرانا',style:TextStyle(fontWeight:FontWeight.bold,fontSize:16))),
               Text(_admins.length.toString()+' مدیر',style:TextStyle(color:colors.secondary)),
             ]),
+            const SizedBox(height:8),
+            const Text('این فهرست فقط برای مدیران مرکزی اپلیکیشن ایراناست؛ مدیر فروشگاه و خدمات‌کار در بخش‌های مستقل خود تعریف می‌شوند.',style:TextStyle(fontSize:12)),
             const SizedBox(height:12),
             DropdownButtonFormField<int>(
               value:_selectedAdmin,
-              decoration:const InputDecoration(labelText:'انتخاب مدیر'),
+              decoration:const InputDecoration(labelText:'انتخاب مدیر برنامه'),
               items:List.generate(_admins.length,(index){
                 final item=_admins[index];
                 return DropdownMenuItem(value:index,child:Text(item['name'].toString()+' — '+item['role'].toString()));
@@ -200,7 +231,7 @@ class _IranaAdminAccessPageState extends State<IranaAdminAccessPage> {
           Container(
             padding:const EdgeInsets.all(12),
             decoration:BoxDecoration(color:colors.tertiaryContainer,borderRadius:BorderRadius.circular(14)),
-            child:const Text('این صفحه فعلاً نمونه محلی است. تغییرات روی همین دستگاه ذخیره می‌شوند و هنوز مجوز واقعی سرور را تغییر نمی‌دهند.',style:TextStyle(fontSize:12)),
+            child:const Text('نسخه فعلی تنظیمات را روی همین دستگاه ذخیره می‌کند. اعمال واقعی سطح دسترسی و جلوگیری از دسترسی غیرمجاز باید با احراز هویت و مجوزهای سمت سرور انجام شود.',style:TextStyle(fontSize:12)),
           ),
           const SizedBox(height:12),
           ...groups.entries.map((entry)=>Card(child:ExpansionTile(
