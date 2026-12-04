@@ -1730,6 +1730,42 @@ class _IranaHomeState extends State<IranaHome> {
                 _showBusinessCodeDialog('خدمات');
               },
             ),
+            ListTile(
+              leading: Icon(Icons.engineering_outlined, color: palette.primary),
+              title: const Text('نیروی کار', style: TextStyle(fontWeight: FontWeight.w700)),
+              trailing: const Icon(Icons.chevron_left_rounded),
+              onTap: () {
+                Navigator.pop(context);
+                _showBusinessCodeDialog('نیروی کار');
+              },
+            ),
+            ListTile(
+              leading: Icon(Icons.campaign_outlined, color: palette.primary),
+              title: const Text('درخواست ثبت آگهی', style: TextStyle(fontWeight: FontWeight.w700)),
+              trailing: const Icon(Icons.chevron_left_rounded),
+              onTap: () {
+                Navigator.pop(context);
+                showMessage('درخواست ثبت آگهی در مرحله تکمیل این بخش فعال می‌شود');
+              },
+            ),
+            ListTile(
+              leading: Icon(Icons.support_agent_outlined, color: palette.primary),
+              title: const Text('پشتیبانی و اطلاعات', style: TextStyle(fontWeight: FontWeight.w700)),
+              trailing: const Icon(Icons.chevron_left_rounded),
+              onTap: () {
+                Navigator.pop(context);
+                showMessage('بخش پشتیبانی و اطلاعات در مرحله تکمیل فعال می‌شود');
+              },
+            ),
+            ListTile(
+              leading: Icon(Icons.menu_book_outlined, color: palette.primary),
+              title: const Text('چگونگی کار با ایرانا', style: TextStyle(fontWeight: FontWeight.w700)),
+              trailing: const Icon(Icons.chevron_left_rounded),
+              onTap: () {
+                Navigator.pop(context);
+                showMessage('راهنمای کار با ایرانا در مرحله تکمیل این بخش قرار می‌گیرد');
+              },
+            ),
             const Spacer(),
             Align(
               alignment: Alignment.centerRight,
