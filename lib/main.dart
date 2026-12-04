@@ -17,6 +17,7 @@ import 'notifications_page.dart';
 import 'features_hub_page.dart';
 import 'chat_page.dart';
 import 'admin_access_page.dart';
+import 'workforce_page.dart';
 
 final ValueNotifier<Locale> iranaLocale = ValueNotifier(const Locale('fa'));
 
@@ -1736,7 +1737,9 @@ class _IranaHomeState extends State<IranaHome> {
               trailing: const Icon(Icons.chevron_left_rounded),
               onTap: () {
                 Navigator.pop(context);
-                _showBusinessCodeDialog('نیروی کار');
+                Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const WorkforcePage()),
+                );
               },
             ),
             ListTile(
