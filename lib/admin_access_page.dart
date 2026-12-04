@@ -39,14 +39,14 @@ class _IranaAdminAccessPageState extends State<IranaAdminAccessPage> {
     if (raw != null) {
       try {
         final data = jsonDecode(raw) as Map<String, dynamic>;
+        final custom = Map<String, dynamic>.from(data['custom'] as Map? ?? {});
+        custom.forEach((key, value) { _customPermissions[key] = List<String>.from(value as List); });
         for (final item in (data['admins'] as List? ?? const [])) {
           final admin = Map<String, dynamic>.from(item as Map);
           final oldPermissions = List<String>.from(admin['permissions'] as List? ?? []);
           admin['permissions'] = oldPermissions.where(_allPermissions.contains).toList();
           _admins.add(admin);
         }
-        final custom = Map<String, dynamic>.from(data['custom'] as Map? ?? {});
-        custom.forEach((key, value) { _customPermissions[key] = List<String>.from(value as List); });
       } catch (_) { _admins.clear(); _customPermissions.clear(); }
     }
     if (_admins.isEmpty) {
