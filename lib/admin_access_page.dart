@@ -149,7 +149,10 @@ class _IranaAdminAccessPageState extends State<IranaAdminAccessPage> {
       ),
     ));
     if(confirmed!=true) return;
-    setState(() {\n      _admins.removeAt(_selectedAdmin);\n      _selectedAdmin = 0;\n    });
+    setState(() {
+      _admins.removeAt(_selectedAdmin);
+      _selectedAdmin = 0;
+    });
     await _save();
   }
 
