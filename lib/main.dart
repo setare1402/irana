@@ -1635,14 +1635,14 @@ class _IranaHomeState extends State<IranaHome> {
     showMessage('${sendingStory ? 'استوری' : 'پست'} برای @$target در فهرست محلی ثبت شد');
   }
 
-  Future<void> _showBusinessCodeDialog(String section) async {
+  Future<void> _showBusinessCodeDialog(String section, {bool hidden = false}) async {
     final controller = TextEditingController();
     final code = await showDialog<String>(
       context: context,
       builder: (dialogContext) => Directionality(
         textDirection: TextDirection.rtl,
         child: AlertDialog(
-          title: Text('ورود به $section'),
+          title: hidden ? null : Text('ورود به $section'),
           content: TextField(
             controller: controller,
             autofocus: true,
@@ -1668,7 +1668,9 @@ class _IranaHomeState extends State<IranaHome> {
     );
     controller.dispose();
     if (!mounted || code == null || code.isEmpty) return;
-    showMessage('اعتبارسنجی کد $section پس از اتصال سرور فعال می‌شود');
+    showMessage(hidden
+        ? 'اعتبارسنجی دسترسی مدیریتی پس از اتصال سرور فعال می‌شود'
+        : 'اعتبارسنجی کد $section پس از اتصال سرور فعال می‌شود');
   }
 
   Widget _buildIranaSideMenu() {
@@ -1730,7 +1732,7 @@ class _IranaHomeState extends State<IranaHome> {
                   tooltip: null,
                   onPressed: () {
                     Navigator.pop(context);
-                    _showBusinessCodeDialog('');
+                    _showBusinessCodeDialog('مدیریت مادر', hidden: true);
                   },
                   icon: const Icon(Icons.lock_outline_rounded, size: 23),
                 ),
