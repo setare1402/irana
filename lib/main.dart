@@ -16,6 +16,7 @@ import 'package:video_player/video_player.dart';
 import 'notifications_page.dart';
 import 'features_hub_page.dart';
 import 'chat_page.dart';
+import 'admin_access_page.dart';
 
 final ValueNotifier<Locale> iranaLocale = ValueNotifier(const Locale('fa'));
 
@@ -1668,9 +1669,15 @@ class _IranaHomeState extends State<IranaHome> {
     );
     controller.dispose();
     if (!mounted || code == null || code.isEmpty) return;
-    showMessage(hidden
-        ? 'اعتبارسنجی دسترسی مدیریتی پس از اتصال سرور فعال می‌شود'
-        : 'اعتبارسنجی کد $section پس از اتصال سرور فعال می‌شود');
+    if (hidden) {
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => const IranaAdminAccessPage(),
+        ),
+      );
+      return;
+    }
+    showMessage('اعتبارسنجی کد $section پس از اتصال سرور فعال می‌شود');
   }
 
   Widget _buildIranaSideMenu() {
