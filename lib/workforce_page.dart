@@ -345,7 +345,7 @@ class _WorkforcePageState extends State<WorkforcePage> {
         child: photo.isEmpty || !File(photo).existsSync() ? const Icon(Icons.engineering_rounded) : null,
       ),
       title: Text(item['name']?.toString() ?? '', style: const TextStyle(fontWeight: FontWeight.bold)),
-      subtitle: Text('${_myTrades.join('، ')}\\n${item['city'] ?? ''} | ${status} | ${online ? 'آنلاین' : 'آفلاین'}', style: const TextStyle(height: 1.6)),
+      subtitle: Text('${_myTrades.join('، ')}\n${item['city'] ?? ''} | ${status} | ${online ? 'آنلاین' : 'آفلاین'}', style: const TextStyle(height: 1.6)),
       isThreeLine: true,
       trailing: Icon(status == 'بیکار' ? Icons.work_outline : Icons.work_history_outlined, color: status == 'بیکار' ? Colors.green : Colors.orange),
     ));
