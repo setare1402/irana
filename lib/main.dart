@@ -6638,6 +6638,206 @@ class _OnlineShopTradesPage extends StatefulWidget {
   State<_OnlineShopTradesPage> createState() => _OnlineShopTradesPageState();
 }
 
+
+class _TradeWorkersPage extends StatelessWidget {
+  final String trade;
+  final String selectedCity;
+  final Color accentColor;
+
+  const _TradeWorkersPage({
+    required this.trade,
+    required this.selectedCity,
+    required this.accentColor,
+  });
+
+  String get _profileTrade {
+    final value = trade.startsWith('استاد ') ? trade.substring('استاد '.length) : trade;
+    if (value == 'کامپوزیت') return 'کامپوزیت‌کار';
+    return value;
+  }
+
+  Future<Map<String, dynamic>?> _loadMatchingProfile() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString('irana_workforce_profile_v1');
+    if (raw == null || raw.isEmpty) return null;
+    final decoded = jsonDecode(raw);
+    if (decoded is! Map) return null;
+    final profile = Map<String, dynamic>.from(decoded);
+    final trades = profile['trades'] is List
+        ? (profile['trades'] as List).map((e) => e.toString()).toList()
+        : <String>[];
+    if (!trades.contains(_profileTrade)) return null;
+
+    if (selectedCity.trim().isNotEmpty) {
+      final workCities = profile['cities'] is List
+          ? (profile['cities'] as List).map((e) => e.toString()).toList()
+          : <String>[];
+      final homeCity = profile['city']?.toString() ?? '';
+      final cityMatches = workCities.any(
+            (city) => city.trim().toLowerCase() == selectedCity.trim().toLowerCase(),
+          ) ||
+          homeCity.trim().toLowerCase() == selectedCity.trim().toLowerCase();
+      if (!cityMatches) return null;
+    }
+    return profile;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Scaffold(
+        appBar: AppBar(title: Text(selectedCity.isEmpty ? trade : '$trade - $selectedCity')),
+        body: FutureBuilder<Map<String, dynamic>?>(
+          future: _loadMatchingProfile(),
+          builder: (context, snapshot) {
+            if (snapshot.connectionState != ConnectionState.done) {
+              return const Center(child: CircularProgressIndicator());
+            }
+            if (snapshot.hasError) {
+              return const Center(child: Text('بارگذاری فهرست نیروها با مشکل روبه‌رو شد.'));
+            }
+            final profile = snapshot.data;
+            if (profile == null) {
+              return ListView(
+                padding: const EdgeInsets.all(24),
+                children: [
+                  Icon(Icons.engineering_rounded, size: 58, color: accentColor),
+                  const SizedBox(height: 14),
+                  const Text(
+                    'فعلاً نیروی ثبت‌شده‌ای برای این تخصص و شهر پیدا نشد.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                  ),
+                  const SizedBox(height: 10),
+                  const Text(
+                    'وقتی فردی در بخش «نیروی کار» پروفایلش را تکمیل کند و این تخصص و شهر را انتخاب کرده باشد، مشخصاتش اینجا نمایش داده می‌شود.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: Colors.grey, height: 1.8),
+                  ),
+                ],
+              );
+            }
+            return ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                _TradeWorkerProfileCard(profile: profile, accentColor: accentColor),
+                const SizedBox(height: 12),
+                const Text(
+                  'در حال حاضر این فهرست از پروفایل ذخیره‌شده روی همین دستگاه خوانده می‌شود. نمایش نیروهای ثبت‌نام‌شده روی دستگاه‌های دیگر و به‌روزرسانی زنده پس از اتصال سرور فعال می‌شود.',
+                  style: TextStyle(fontSize: 12, color: Colors.grey, height: 1.7),
+                  textAlign: TextAlign.center,
+                ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+class _TradeWorkerProfileCard extends StatelessWidget {
+  final Map<String, dynamic> profile;
+  final Color accentColor;
+
+  const _TradeWorkerProfileCard({
+    required this.profile,
+    required this.accentColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final photo = profile['photo']?.toString() ?? '';
+    final hasPhoto = photo.isNotEmpty && File(photo).existsSync();
+    final online = profile['online'] == true;
+    final status = profile['status']?.toString() ?? 'بیکار';
+    final trades = profile['trades'] is List
+        ? (profile['trades'] as List).map((e) => e.toString()).join('، ')
+        : '';
+    final cities = profile['cities'] is List
+        ? (profile['cities'] as List).map((e) => e.toString()).join('، ')
+        : '—';
+
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                CircleAvatar(
+                  radius: 34,
+                  backgroundColor: accentColor.withOpacity(.12),
+                  backgroundImage: hasPhoto ? FileImage(File(photo)) : null,
+                  child: hasPhoto ? null : Icon(Icons.person_rounded, size: 34, color: accentColor),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        profile['name']?.toString() ?? 'بدون نام',
+                        style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+                      ),
+                      const SizedBox(height: 5),
+                      Text('محل سکونت: ${profile['city'] ?? '—'}'),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const Divider(height: 24),
+            Wrap(
+              spacing: 7,
+              runSpacing: 7,
+              children: [
+                _statusChip(online ? 'آنلاین' : 'آفلاین', online ? Colors.green : Colors.grey),
+                _statusChip(status, status == 'بیکار' ? Colors.green : Colors.orange),
+              ],
+            ),
+            const SizedBox(height: 12),
+            _detail('تخصص‌ها', trades),
+            _detail('سابقه کاری', profile['experience']?.toString() ?? 'ثبت نشده'),
+            _detail('مهارت‌ها', profile['skills']?.toString() ?? 'ثبت نشده'),
+            _detail('شهرهای موردنظر برای دریافت کار', cities),
+            _detail('شماره تماس', profile['phone']?.toString() ?? 'ثبت نشده'),
+            if ((profile['about']?.toString() ?? '').trim().isNotEmpty)
+              _detail('معرفی و توضیحات', profile['about'].toString()),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _statusChip(String label, Color color) {
+    return Chip(
+      avatar: Icon(Icons.circle, size: 10, color: color),
+      label: Text(label),
+      visualDensity: VisualDensity.compact,
+      side: BorderSide(color: color.withOpacity(.25)),
+      backgroundColor: color.withOpacity(.08),
+    );
+  }
+
+  Widget _detail(String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 9),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
+          const SizedBox(height: 3),
+          Text(value, style: const TextStyle(height: 1.6)),
+        ],
+      ),
+    );
+  }
+}
+
 class _OnlineShopTradesPageState extends State<_OnlineShopTradesPage> {
   String selectedCity = '';
 
