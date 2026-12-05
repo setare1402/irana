@@ -6796,6 +6796,8 @@ class _TradeWorkerProfileCard extends StatelessWidget {
                       ),
                       const SizedBox(height: 5),
                       Text('محل سکونت: ${profile['city'] ?? '—'}'),
+                      if ((profile['shopName']?.toString() ?? '').trim().isNotEmpty)
+                        Text('کارگاه/محل فعالیت: ${profile['shopName']}'),
                     ],
                   ),
                 ),
@@ -6811,6 +6813,7 @@ class _TradeWorkerProfileCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 12),
+            _detail('نام مغازه یا کارگاه', profile['shopName']?.toString().trim().isNotEmpty == true ? profile['shopName'].toString() : 'ثبت نشده'),
             _detail('تخصص‌ها', trades),
             _detail('سابقه کاری', profile['experience']?.toString() ?? 'ثبت نشده'),
             _detail('مهارت‌ها', profile['skills']?.toString() ?? 'ثبت نشده'),
@@ -6932,8 +6935,14 @@ class _OnlineShopTradesPageState extends State<_OnlineShopTradesPage> {
                   title: Text(trade, style: const TextStyle(fontWeight: FontWeight.w600)),
                   trailing: const Icon(Icons.chevron_left_rounded),
                   onTap: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('بخش $trade انتخاب شد')),
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => _TradeWorkersPage(
+                          trade: trade,
+                          selectedCity: selectedCity,
+                          accentColor: widget.category.color,
+                        ),
+                      ),
                     );
                   },
                 ),
