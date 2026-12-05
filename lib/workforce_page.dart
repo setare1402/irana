@@ -52,6 +52,7 @@ class _WorkforcePageState extends State<WorkforcePage> {
     final old = profile ?? <String, dynamic>{};
     final name = TextEditingController(text: old['name']?.toString() ?? '');
     final phone = TextEditingController(text: old['phone']?.toString() ?? '');
+    final shopName = TextEditingController(text: old['shopName']?.toString() ?? '');
     final city = TextEditingController(text: old['city']?.toString() ?? '');
     final cities = TextEditingController(text: (old['cities'] is List) ? (old['cities'] as List).join('، ') : '');
     final experience = TextEditingController(text: old['experience']?.toString() ?? '');
@@ -95,6 +96,8 @@ class _WorkforcePageState extends State<WorkforcePage> {
                     TextField(controller: name, decoration: const InputDecoration(labelText: 'نام و نام خانوادگی *')),
                     const SizedBox(height: 8),
                     TextField(controller: phone, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'شماره تماس')),
+                    const SizedBox(height: 8),
+                    TextField(controller: shopName, decoration: const InputDecoration(labelText: 'نام مغازه یا کارگاه (اختیاری)')),
                     const SizedBox(height: 14),
                     const Text('انتخاب رسته و تخصص (امکان انتخاب چند مورد)', style: TextStyle(fontWeight: FontWeight.bold)),
                     const SizedBox(height: 6),
@@ -161,6 +164,7 @@ class _WorkforcePageState extends State<WorkforcePage> {
                   }
                   await _save({
                     'name': name.text.trim(), 'phone': phone.text.trim(),
+                    'shopName': shopName.text.trim(),
                     'trades': selected.toList(), 'experience': experience.text.trim(),
                     'skills': skills.text.trim(), 'about': about.text.trim(),
                     'city': city.text.trim(), 'cities': workCities,
@@ -175,7 +179,7 @@ class _WorkforcePageState extends State<WorkforcePage> {
         ),
       ),
     );
-    name.dispose(); phone.dispose(); city.dispose(); cities.dispose();
+    name.dispose(); phone.dispose(); shopName.dispose(); city.dispose(); cities.dispose();
     experience.dispose(); skills.dispose(); about.dispose();
   }
 
@@ -311,6 +315,8 @@ class _WorkforcePageState extends State<WorkforcePage> {
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(profile!['name']?.toString() ?? '', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
             Text('محل سکونت: ${profile!['city'] ?? '—'}'),
+            if ((profile!['shopName']?.toString() ?? '').trim().isNotEmpty)
+              Text('کارگاه/محل فعالیت: ${profile!['shopName']}'),
             Text(_myTrades.join('، '), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12)),
           ])),
         ]),
@@ -345,7 +351,7 @@ class _WorkforcePageState extends State<WorkforcePage> {
         child: photo.isEmpty || !File(photo).existsSync() ? const Icon(Icons.engineering_rounded) : null,
       ),
       title: Text(item['name']?.toString() ?? '', style: const TextStyle(fontWeight: FontWeight.bold)),
-      subtitle: Text('${_myTrades.join('، ')}\n${item['city'] ?? ''} | ${status} | ${online ? 'آنلاین' : 'آفلاین'}', style: const TextStyle(height: 1.6)),
+      subtitle: Text('${_myTrades.join('، ')}\n${item['shopName'] ?? ''} ${item['city'] ?? ''} | ${status} | ${online ? 'آنلاین' : 'آفلاین'}', style: const TextStyle(height: 1.6)),
       isThreeLine: true,
       trailing: Icon(status == 'بیکار' ? Icons.work_outline : Icons.work_history_outlined, color: status == 'بیکار' ? Colors.green : Colors.orange),
     ));
