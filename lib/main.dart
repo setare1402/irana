@@ -18,6 +18,7 @@ import 'features_hub_page.dart';
 import 'chat_page.dart';
 import 'admin_access_page.dart';
 import 'workforce_page.dart';
+import 'service_providers_page.dart';
 
 final ValueNotifier<Locale> iranaLocale = ValueNotifier(const Locale('fa'));
 
@@ -6569,7 +6570,17 @@ class _OnlineShopCategoryPageState extends State<_OnlineShopCategoryPage> {
                         ),
                         trailing: const Icon(Icons.chevron_left_rounded),
                         onTap: () {
-                          if (category.title == 'نیروی کار' && item == 'استادکار') {
+                          if (category.title == 'خدمات') {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => ServiceProvidersPage(
+                                  service: item,
+                                  city: selectedCity,
+                                ),
+                              ),
+                            );
+                          } else if (category.title == 'نیروی کار' && item == 'استادکار') {
                             Navigator.push(
                               context,
                               MaterialPageRoute(
